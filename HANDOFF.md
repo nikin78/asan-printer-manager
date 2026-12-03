@@ -1,6 +1,6 @@
 # 작업 인수인계서 (HANDOFF) — 집 ↔ 직장 PC 양방향 공용
 
-> **최종 갱신:** 2026-12-03 (`v1.0.0-beta.7` 표준 설정 일괄 수정 및 Spooler 복구 보강)
+> **최종 갱신:** 2026-12-03 (`v1.0.0-beta.7` 공개 README·미리보기·라이선스 정비)
 >
 > **현재 개발 버전:** `v1.0.0-beta.7`
 >
@@ -51,6 +51,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\smoke_test_local.p
 ---
 
 ## 5. 최근 세션 작업 로그 (최신순)
+
+* **2026-12-03 (공개 문서)** — 최신 릴리즈의 실제 탭과 버튼 기준으로 README를 간결화했습니다. Mermaid 흐름도와 더미 데이터 SVG로 기존 캡처를 교체하고 루트에 MIT 라이선스를 추가했습니다. 다음 작업은 우선순위 1의 현장 실기 확인입니다.
 
 * **2026-12-03 (`v1.0.0-beta.7`)** — 양방향 속성 마스크와 REG_DWORD 변환을 수정하고 Spooler 복구 확인 및 표준 설정 오류 신고를 추가했습니다. 개발 PC에서는 `smoke_test_local.ps1 -MockOnly`를 사용합니다. PSScriptAnalyzer는 `-Settings .\PSScriptAnalyzerSettings.psd1`로 실행하며 기존 WinForms·Runspace 패턴의 규칙 예외는 해당 파일에, 기존 로그인 및 모의 명령의 예외는 각 코드에 명시했습니다. 현장 장비에서의 동작 확인은 다음 작업으로 남겨 두었습니다.
   * 빌드 성공, 정적 검증 6/6, 모의 회귀 11/11, 프로젝트 설정 PSScriptAnalyzer 오류·경고 0건을 확인했습니다. 배포 파일 SHA-256 앞 12자리는 `1d1c41bdb742`입니다.
