@@ -10,11 +10,15 @@
       [C] 실제 -STA WinForms GUI 기동 · Runspace 비동기 로드 · 4개 탭 순회 · 해상도(1040x720, 960x640) 레이아웃 감사 · 정상 종료(exit 99)
 #>
 param(
-    [string]$BatFile = (Join-Path (Split-Path -Parent $PSScriptRoot) 'dist\Asan_Printer_Manager.bat')
+    [string]$BatFile = (Join-Path (Split-Path -Parent $PSScriptRoot) 'dist\Asan_Printer_Manager.bat'),
+    [switch]$MockOnly
 )
 
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
+
+& (Join-Path $PSScriptRoot 'test_standard_policy_mock.ps1') -BatFile $BatFile
+if ($MockOnly) { return }
 
 $ps51 = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $testResults = [System.Collections.Generic.List[object]]::new()

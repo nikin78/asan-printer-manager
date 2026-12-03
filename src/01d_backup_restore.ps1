@@ -999,11 +999,14 @@ function Import-RewrittenPrinterRegFile {
         }
     }
 
-    $r = Invoke-NativeCommand -FilePath 'reg.exe' -Arguments @('import', $importTarget)
-    if ($tempRewrittenReg -and (Test-Path -LiteralPath $tempRewrittenReg)) {
-        Remove-Item -LiteralPath $tempRewrittenReg -Force -ErrorAction SilentlyContinue
+    try {
+        $r = Invoke-NativeCommand -FilePath 'reg.exe' -Arguments @('import', $importTarget)
+        return ($r.ExitCode -eq 0)
+    } finally {
+        if ($tempRewrittenReg -and (Test-Path -LiteralPath $tempRewrittenReg)) {
+            Remove-Item -LiteralPath $tempRewrittenReg -Force -ErrorAction SilentlyContinue
+        }
     }
-    return ($r.ExitCode -eq 0)
 }
 
 function Invoke-AsanStandardPolicyAtomic {
@@ -1013,9 +1016,13 @@ function Invoke-AsanStandardPolicyAtomic {
         [object[]]$PendingRegImports = @()
     )
 
-    Start-SpoolerSafe
+    $initialSpooler = Get-Service -Name Spooler -ErrorAction Stop
+    if ($initialSpooler.Status -notin @('Running', 'Stopped')) {
+        throw "Print Spooler 상태가 $($initialSpooler.Status)입니다. 상태가 안정된 후 다시 시도해 주세요."
+    }
+    $wasRunning = $initialSpooler.Status -eq 'Running'
 
-    if ($CleanMigratedVirtuals) {
+    if ($wasRunning -and $CleanMigratedVirtuals) {
         foreach ($p in @(Get-PrinterSafe)) {
             $pName = [string]$p.Name
             if ($pName -eq 'Microsoft Print to PDF') { continue }
@@ -1027,75 +1034,102 @@ function Invoke-AsanStandardPolicyAtomic {
     }
 
     $prtMap = @{}
-    foreach ($p in @(Get-LocalPrintersSafe)) {
-        $prtMap[[string]$p.Name] = $p
+    if ($wasRunning) {
+        foreach ($p in @(Get-LocalPrintersSafe)) {
+            $prtMap[[string]$p.Name] = $p
+        }
     }
 
-    $spoolerStopped = Stop-SpoolerSafe
-    if (-not $spoolerStopped) {
-        Start-Sleep -Milliseconds 700
-        $spoolerStopped = Stop-SpoolerSafe
-    }
+    $spoolerStopped = $false
+    $policyError = $null
+    $settingFailures = [System.Collections.Generic.List[object]]::new()
     $failedRegImports = [System.Collections.Generic.List[string]]::new()
 
     try {
+        $spoolerStopped = Stop-SpoolerSafe
+        if (-not $spoolerStopped) {
+            Start-Sleep -Milliseconds 700
+            $spoolerStopped = Stop-SpoolerSafe
+        }
+        if (-not $spoolerStopped) { throw 'Print Spooler 중지를 확인하지 못해 표준 설정 적용을 중단했습니다.' }
+
         $tcpRegRoot = 'HKLM:\SYSTEM\CurrentControlSet\Control\Print\Monitors\Standard TCP/IP Port\Ports'
-        if (Test-Path -LiteralPath $tcpRegRoot) {
-            Get-ChildItem -LiteralPath $tcpRegRoot -ErrorAction SilentlyContinue | ForEach-Object {
-                Set-ItemProperty -LiteralPath $_.PSPath -Name 'SNMP Enabled' -Value 0 -Type DWord -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $tcpRegRoot -ErrorAction Stop) {
+            foreach ($portKey in @(Get-ChildItem -LiteralPath $tcpRegRoot -ErrorAction Stop)) {
+                try {
+                    Set-ItemProperty -LiteralPath $portKey.PSPath -Name 'SNMP Enabled' -Value 0 -Type DWord -ErrorAction Stop
+                } catch {
+                    $settingFailures.Add([pscustomobject]@{ Target = $portKey.PSChildName; Property = 'SNMP Enabled'; Message = $_.Exception.Message })
+                }
             }
         }
 
         $prtRegRoot = 'HKLM:\SYSTEM\CurrentControlSet\Control\Print\Printers'
-        if (Test-Path -LiteralPath $prtRegRoot) {
-            Get-ChildItem -LiteralPath $prtRegRoot -ErrorAction SilentlyContinue | ForEach-Object {
-                $pName = $_.PSChildName
-                $regProps = Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue
-                $drvForSpec  = ''
-                $portForSpec = ''
-                $pInfo = $prtMap[$pName]
-                if ($pInfo) {
-                    $drvForSpec  = [string]$pInfo.DriverName
-                    $portForSpec = [string]$pInfo.PortName
-                }
-                if ($regProps) {
-                    if ([string]::IsNullOrWhiteSpace($drvForSpec) -and $regProps.PSObject.Properties.Name -contains 'Printer Driver') {
-                        $drvForSpec = [string]$regProps.'Printer Driver'
-                    }
-                    if ([string]::IsNullOrWhiteSpace($portForSpec) -and $regProps.PSObject.Properties.Name -contains 'Port') {
-                        $portForSpec = [string]$regProps.Port
-                    }
-                }
-                $spec = Get-SpecialPrinterProfile -PrinterName $pName -DriverName $drvForSpec -PortName $portForSpec
-                if ($spec.IsSpecial -and ($portForSpec -match '(?i)^USB')) { return }
-
-                $attr = $null
-                if ($regProps -and $regProps.PSObject.Properties.Name -contains 'Attributes') {
+        if (Test-Path -LiteralPath $prtRegRoot -ErrorAction Stop) {
+            foreach ($printerKey in @(Get-ChildItem -LiteralPath $prtRegRoot -ErrorAction Stop)) {
+                $pName = $printerKey.PSChildName
+                try {
+                    $regProps = Get-ItemProperty -LiteralPath $printerKey.PSPath -ErrorAction Stop
                     $attr = $regProps.Attributes
-                }
-                if ($null -ne $attr) {
-                    $rawInt64 = [int64]$attr
-                    $curUInt  = [uint32]($rawInt64 -band [int64]0xFFFFFFFF)
-                    $newUInt  = [uint32]($curUInt -band [uint32]0xFFFFF7FF)
-                    $regDword = [BitConverter]::ToInt32([BitConverter]::GetBytes($newUInt), 0)
-                    Set-ItemProperty -LiteralPath $_.PSPath -Name 'Attributes' -Value $regDword -Type DWord -ErrorAction SilentlyContinue
+                    if ($null -eq $attr) { continue }
+
+                    $drvForSpec = [string]$regProps.'Printer Driver'
+                    $portForSpec = [string]$regProps.Port
+                    $pInfo = $prtMap[$pName]
+                    if ($pInfo) {
+                        if ($pInfo.DriverName) { $drvForSpec = [string]$pInfo.DriverName }
+                        if ($pInfo.PortName) { $portForSpec = [string]$pInfo.PortName }
+                    }
+                    $spec = Get-SpecialPrinterProfile -PrinterName $pName -DriverName $drvForSpec -PortName $portForSpec
+                    if ($spec.IsSpecial -and ($portForSpec -match '(?i)^USB')) { continue }
+
+                    $newUInt = Disable-PrinterBidiAttribute -Attributes $attr
+                    $regDword = ConvertTo-RegistryDword -Value $newUInt
+                    Set-ItemProperty -LiteralPath $printerKey.PSPath -Name 'Attributes' -Value $regDword -Type DWord -ErrorAction Stop
+                } catch {
+                    $settingFailures.Add([pscustomobject]@{ Target = $pName; Property = 'Attributes'; Message = $_.Exception.Message })
                 }
             }
         }
 
         foreach ($regItem in @($PendingRegImports)) {
-            $regOk = Import-RewrittenPrinterRegFile -PrinterName $regItem.PrinterName -OriginalPrinterName $regItem.OriginalPrinterName -RegFullPath $regItem.RegFullPath
+            $regOk = $false
+            try {
+                $regOk = Import-RewrittenPrinterRegFile -PrinterName $regItem.PrinterName -OriginalPrinterName $regItem.OriginalPrinterName -RegFullPath $regItem.RegFullPath
+            } catch {
+                $settingFailures.Add([pscustomobject]@{ Target = $regItem.PrinterName; Property = '.reg'; Message = $_.Exception.Message })
+            }
             if (-not $regOk) {
                 $failedRegImports.Add([string]$regItem.PrinterName)
                 Write-ProgressSafe -Percent 88 -Message "[경고] 특수장비 레지스트리 설정(.reg) 주입 실패: $($regItem.PrinterName)"
             }
         }
     }
+    catch {
+        $policyError = $_
+        throw
+    }
     finally {
-        Start-SpoolerSafe
+        if ($wasRunning) {
+            try {
+                Start-SpoolerSafe
+                $recoveredSpooler = Get-Service -Name Spooler -ErrorAction Stop
+                if ($recoveredSpooler.Status -ne 'Running') {
+                    throw "현재 서비스 상태: $($recoveredSpooler.Status)"
+                }
+            } catch {
+                $message = "Print Spooler 실행 상태를 복구하지 못했습니다. $($_.Exception.Message)"
+                if ($policyError) { $message += "`r`n표준 설정 적용 오류: $($policyError.Exception.Message)" }
+                if ($settingFailures.Count -gt 0) {
+                    $details = foreach ($failure in $settingFailures) { "$($failure.Target) [$($failure.Property)] $($failure.Message)" }
+                    $message += "`r`n" + ($details -join "`r`n")
+                }
+                throw $message
+            }
+        }
     }
     return [pscustomobject]@{
-        SpoolerStopped   = $spoolerStopped
+        SettingFailures  = $settingFailures.ToArray()
         FailedRegImports = $failedRegImports.ToArray()
     }
 }
@@ -1667,8 +1701,8 @@ function Invoke-PrinterRestoreEngine {
             $policyRes = Invoke-AsanStandardPolicyAtomic -PreExistingPrinters $preExistingPrinters -CleanMigratedVirtuals -PendingRegImports $pendingRegImports.ToArray()
         }
         if ($policyRes) {
-            if (-not $policyRes.SpoolerStopped) {
-                $restoreLog.Add([pscustomobject]@{ Level = 'Warning'; Target = '표준 정책'; Message = 'Spooler 중지 대기 시간 초과 — [3. 출력 확인] 탭에서 SNMP/양방향 상태를 한 번 확인하세요.' })
+            foreach ($failure in $policyRes.SettingFailures) {
+                $restoreLog.Add([pscustomobject]@{ Level = 'Warning'; Target = $failure.Target; Message = "표준 정책 $($failure.Property) 적용 실패. $($failure.Message)" })
             }
             foreach ($failRegPrt in @($policyRes.FailedRegImports)) {
                 $restoreLog.Add([pscustomobject]@{ Level = 'Warning'; Target = $failRegPrt; Message = '특수장비 세부 설정(.reg) 주입 실패 — 프린터 속성 > 인쇄 기본 설정을 직접 확인하세요.' })

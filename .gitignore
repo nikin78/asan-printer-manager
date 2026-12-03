@@ -7,6 +7,8 @@ AsanPrinterMgr/
 # Local hospital credentials & built distribution binaries (never commit live passwords)
 secrets.local.json
 dist/*.bat
+dist/SHA256SUMS.txt
+dist/verify-work/
 
 # OS & editor files
 Thumbs.db

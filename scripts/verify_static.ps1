@@ -207,6 +207,7 @@ if ($markerCount -ge 1) {
 
 $bootIssues = [System.Collections.Generic.List[string]]::new()
 if ($markerCount -ne 1) { $bootIssues.Add("페이로드 마커 개수가 1개가 아님 ($markerCount)") }
+if ($bootPart -match '[^\x00-\x7F]') { $bootIssues.Add('배치 헤더는 ASCII 문자만 사용해야 합니다.') }
 if ($bootPart -notmatch 'PROCESSOR_ARCHITEW6432' -or $bootPart -notmatch 'Sysnative') { $bootIssues.Add('WOW64 Sysnative 전환 로직 누락') }
 if ($bootPart -notmatch 'ToBase64String' -or $bootPart -notmatch 'ORIGINAL_SELF') { $bootIssues.Add('URL-Safe Base64 ORIGINAL_SELF 전달 로직 누락') }
 if ($bootPart -notmatch '-STA') { $bootIssues.Add('부트스트랩 -STA 실행 옵션 누락') }
@@ -377,8 +378,8 @@ try {
     }
 
     # 4-8. Rule 16: 원자적 Spooler 중지 + [uint32] 0xFFFFF7FF 마스킹 확인
-    if ($payloadText -notmatch '0xFFFFF7FF') {
-        $ruleViolations.Add('Rule16 위반: Attributes [uint32] 비트 마스킹(0xFFFFF7FF) 누락')
+    if ($payloadText -notmatch '-band\s+0xFFFFF7FFL\b' -or $payloadText -match '-bnot\s+\(?\s*(?:0x0*800|2048)\b|\[uint32\]\s*0xFFFFF7FF\b') {
+        $ruleViolations.Add('Rule16 위반: Attributes 양방향 비트에 안전한 64비트 마스크(0xFFFFF7FFL) 필요')
     }
 
     # 4-9. GUI 다이얼로그 오너 누락 방지 (AST 기반): Show-AsanMessageBox 외부 직접 MessageBox::Show 호출 0건 검증

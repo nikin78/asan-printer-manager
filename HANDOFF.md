@@ -1,7 +1,9 @@
 # 작업 인수인계서 (HANDOFF) — 집 ↔ 직장 PC 양방향 공용
 
-> **최종 갱신:** 2026-11-28 21:30 (집 PC — `v1.0.0-beta.6`: 전 저장소 `PSScriptAnalyzer` 경고 0건 정비 + 재귀 심층 코드 리뷰 기능 버그 7건 수정 + 전체 검증·Torture PASS 및 Release 배포)  
-> **현재 개발 버전:** `v1.0.0-beta.6`  
+> **최종 갱신:** 2026-12-03 (`v1.0.0-beta.7` 표준 설정 일괄 수정 및 Spooler 복구 보강)
+>
+> **현재 개발 버전:** `v1.0.0-beta.7`
+>
 > **GitHub 저장소:** https://github.com/nikin78/asan-printer-manager  
 > **바로 내려받아 쓰는 실행 파일:** [GitHub Releases 최신 `Asan_Printer_Manager.bat`](https://github.com/nikin78/asan-printer-manager/releases) *(별도 설정 파일 불필요 — 파일 1개만 받아 바로 실행)*
 
@@ -20,15 +22,15 @@
 
 ## 2. 현장에서 바로 받아 쓰는 방법 (빌드 불필요!)
 
-1. 웹 브라우저에서 **[GitHub Releases](https://github.com/nikin78/asan-printer-manager/releases)**에 접속해 최신 **`Asan_Printer_Manager.bat` (`v1.0.0-beta.6`)** 파일 **1개만** 작업용 USB에 내려받습니다.
+1. 웹 브라우저에서 **[GitHub Releases](https://github.com/nikin78/asan-printer-manager/releases/tag/v1.0.0-beta.7)**에 접속해 **`Asan_Printer_Manager.bat` (`v1.0.0-beta.7`)** 파일 **1개만** 작업용 USB에 내려받습니다.
 2. 병원 기존 PC(구형 Win 10/7 ~ Win 11)와 새 교체 PC(`D8` 등 Win 11)에서 그대로 더블클릭해 사용합니다.
 
 ---
 
 ## 3. 우선순위별 다음 작업 (다른 PC 에이전트 이어받기용)
 
-1. **[1순위 · 병원 현장 실기 확인 (`v1.0.0-beta.6`)]**
-   * 병원 구형 PC(`H6`/`H8` 등 Win 10)와 신형 교체 PC(`D8`/`H2` 등 Win 11)에서 `v1.0.0-beta.6` 단일 `.bat`으로 ① 프린터 자동 스캔 ② 서버 자동 백업(`172.25.152.232`) ③ 새 PC 복원 및 공유/특수 프린터 동작을 확인합니다.
+1. **[1순위 · 병원 현장 실기 확인 (`v1.0.0-beta.7`)]**
+   * Windows 10과 Windows 11의 현장 검증 장비에서 표준 설정 일괄 수정 후 서비스 실행 상태, 일반 프린터 설정, USB 직결 특수 프린터의 양방향 지원을 확인합니다. 기존 백업·복원 및 공유 프린터 검증도 이어갑니다.
    * [docs/E2E_TEST_CHECKLIST_v16.md](./docs/E2E_TEST_CHECKLIST_v16.md) 기준 이상 없으면 **`v1.0.0` 정식 버전**으로 승격합니다.
 2. **[2순위 · 선택/보류] 관리번호 대장 연동**
    * 필요 시 오프라인 대장(CSV/XLSX) 기준 구 관리번호(`C18xxxxH8`) ↔ 신규 관리번호(`C26xxxxD8`) 매핑 조회 기능 검토.
@@ -49,6 +51,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\smoke_test_local.p
 ---
 
 ## 5. 최근 세션 작업 로그 (최신순)
+
+* **2026-12-03 (`v1.0.0-beta.7`)** — 양방향 속성 마스크와 REG_DWORD 변환을 수정하고 Spooler 복구 확인 및 표준 설정 오류 신고를 추가했습니다. 개발 PC에서는 `smoke_test_local.ps1 -MockOnly`를 사용합니다. PSScriptAnalyzer는 `-Settings .\PSScriptAnalyzerSettings.psd1`로 실행하며 기존 WinForms·Runspace 패턴의 규칙 예외는 해당 파일에, 기존 로그인 및 모의 명령의 예외는 각 코드에 명시했습니다. 현장 장비에서의 동작 확인은 다음 작업으로 남겨 두었습니다.
+  * 빌드 성공, 정적 검증 6/6, 모의 회귀 11/11, 프로젝트 설정 PSScriptAnalyzer 오류·경고 0건을 확인했습니다. 배포 파일 SHA-256 앞 12자리는 `1d1c41bdb742`입니다.
 
 * **2026-11-28 21:30 (집 PC / `v1.0.0-beta.6` — 전 모듈 `PSScriptAnalyzer` 경고 0건 정비 · 재귀 심층 코드 리뷰 버그 7건 수정 · 검증 및 Release 배포):**
   * **주요 작업:** ① IDE `PSScriptAnalyzer` 진단 6건을 포함한 전 저장소 11개 `.ps1` 전수 감사 후 미사용 변수(`$injectedPwCount`), 자동 변수(`param($sender, $e)` 12곳→`$ctrl`), 비승인 동사 함수 17개, 미사용 매개변수 2건을 전량 정비(경고 0건) ② 재귀 심층 기능 리뷰에서 `DeleteLocalPrinterNative` `PRINTER_ALL_ACCESS(0x000F000C)` 누락, `Add-SharedPrinterConnectionSafe` 다중 호스트 동일 공유명 거짓 성공 충돌, Win 11 Point-and-Print `LOCAL_UNC` 우회 복원 시 기본 프린터 유실, 비대화형 `PrintUIEntry /Xs` `/q` 누락 및 CHK-4 검증 확대, `oem*.inf` `%Provider%` 토큰 해석, `Send-AsanBugReport` WMI 손상 USB 폴백, 탭 2 도우미 높이 재계산 등 7건의 실전 버그를 추가 발견·수정.

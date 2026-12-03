@@ -385,6 +385,11 @@ function Start-SpoolerSafe {
     param([int]$TimeoutSeconds = 10)
     $svc = Get-Service -Name Spooler -ErrorAction SilentlyContinue
     if (-not $svc) { return }
+    if ($svc.Status -eq 'StopPending') {
+        try { $svc.WaitForStatus('Stopped', [TimeSpan]::FromSeconds($TimeoutSeconds)) } catch { Write-Verbose $_.Exception.Message }
+        $svc = Get-Service -Name Spooler -ErrorAction SilentlyContinue
+        if (-not $svc) { return }
+    }
     if ($svc.Status -ne 'Running') {
         try {
             if ($svc.StartType -eq 'Disabled') {
@@ -481,6 +486,21 @@ function Get-LocalMachineSID {
 # ============================================================================
 # WMI 클래스 손상 환경(잘못된 클래스입니다 / 0x80041010) 완전 대응 네이티브 프린터·포트·드라이버 조회기
 # ============================================================================
+function ConvertTo-UnsignedDword {
+    param([int64]$Value)
+    return [uint32]($Value -band 0xFFFFFFFFL)
+}
+
+function ConvertTo-RegistryDword {
+    param([uint32]$Value)
+    return [BitConverter]::ToInt32([BitConverter]::GetBytes($Value), 0)
+}
+
+function Disable-PrinterBidiAttribute {
+    param([int64]$Attributes)
+    return [uint32]((ConvertTo-UnsignedDword -Value $Attributes) -band 0xFFFFF7FFL)
+}
+
 function Get-LocalPrintersSafe {
     $outList = [System.Collections.Generic.List[object]]::new()
     $seen    = @{}
@@ -504,7 +524,7 @@ function Get-LocalPrintersSafe {
                 ShareName       = [string]$np.ShareName
                 WorkOffline     = [bool]$np.WorkOffline
                 PrinterStatus   = [int]$np.PrinterStatus
-                Attributes      = [uint32]$np.Attributes
+                Attributes      = ConvertTo-UnsignedDword -Value $np.Attributes
                 _NativeFallback = $true
             })
         }
@@ -522,7 +542,7 @@ function Get-LocalPrintersSafe {
                 $pStat = 0
                 if ($null -ne $cp.PrinterStatus) { $pStat = [int]$cp.PrinterStatus }
                 $pAttr = [uint32]0
-                if ($null -ne $cp.Attributes) { $pAttr = [uint32]([int64]$cp.Attributes -band [int64]0xFFFFFFFF) }
+                if ($null -ne $cp.Attributes) { $pAttr = ConvertTo-UnsignedDword -Value $cp.Attributes }
                 $outList.Add([pscustomobject]@{
                     Name            = $nm
                     DriverName      = [string]$cp.DriverName
@@ -563,7 +583,7 @@ function Get-LocalPrintersSafe {
                         if ($rp.PSObject.Properties.Name -contains 'Printer Driver') { $drv = [string]$rp.'Printer Driver' }
                         if ($rp.PSObject.Properties.Name -contains 'Port')           { $port = [string]$rp.Port }
                         if ($rp.PSObject.Properties.Name -contains 'Attributes' -and $null -ne $rp.Attributes) {
-                            $attr = [uint32]([int64]$rp.Attributes -band [int64]0xFFFFFFFF)
+                            $attr = ConvertTo-UnsignedDword -Value $rp.Attributes
                         }
                     }
                     $seen[$k] = $true
@@ -1162,6 +1182,8 @@ function Connect-AsanBackupServer {
 }
 
 function Connect-AsanBackupServerWithCred {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingPlainTextForPassword', '', Justification = 'The existing Win32 SMB adapter and runtime credential cache accept strings.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingUsernameAndPasswordParams', '', Justification = 'The existing Win32 SMB adapter and runtime credential cache accept strings.')]
     param(
         [string]$UserName,
         [string]$Password

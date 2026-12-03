@@ -794,7 +794,7 @@ function Get-InstalledPrintersVerifyInfo {
             if (Test-Path -LiteralPath $pKey) {
                 $attr = (Get-ItemProperty -LiteralPath $pKey -Name 'Attributes' -ErrorAction SilentlyContinue).Attributes
                 if ($null -ne $attr) {
-                    $uVal   = [uint32]([int64]$attr -band [int64]0xFFFFFFFF)
+                    $uVal   = ConvertTo-UnsignedDword -Value $attr
                     $bidiOn = (($uVal -band [uint32]0x00000800) -ne 0)
                     if ($bidiOn) {
                         if ($isUsbSpecial) {

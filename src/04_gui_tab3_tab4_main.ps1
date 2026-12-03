@@ -275,13 +275,16 @@ function Initialize-Tab3VerifyUi {
         $done = {
             param($ok, $data, $err, $cbState)
             if (-not $ok -or -not $data) {
-                Invoke-ErrorWithAutoReportPrompt -Caption '표준 설정 수정 오류' -Message "표준 설정 일괄 수정 중 오류가 발생했습니다:`r`n$err" -Category '복원/드라이버 오류' -ErrorDetail ([string]$err)
+                Invoke-ErrorWithAutoReportPrompt -Caption '표준 설정 수정 오류' -Message "표준 설정 일괄 수정 중 오류가 발생했습니다.`r`n$err" -Category '표준 설정 오류' -ErrorDetail ([string]$err)
                 return
             }
             $script:Tab3Ui.InstalledList = @($data.Printers)
             Update-Tab3VerifyGrid
-            if ($data.Policy -and (-not $data.Policy.SpoolerStopped)) {
-                [void](Show-AsanMessageBox -Text '일부 설정을 적용했으나 Print Spooler 중지 대기 시간이 초과되었습니다. 빨간 항목이 남아 있다면 다시 시도해 주세요.' -Caption '일괄 수정 확인 필요' -Buttons 'OK' -Icon 'Warning')
+            if ($data.Policy.SettingFailures.Count -gt 0) {
+                $details = foreach ($failure in $data.Policy.SettingFailures) { "$($failure.Target) [$($failure.Property)] $($failure.Message)" }
+                $errorDetail = $details -join "`r`n"
+                Add-UiLog -Message $errorDetail -Level 'WARN'
+                Invoke-ErrorWithAutoReportPrompt -Caption '일괄 수정 확인 필요' -Message "일부 표준 설정을 적용하지 못했습니다.`r`n$errorDetail" -Category '표준 설정 오류' -ErrorDetail $errorDetail
             } else {
                 [void](Show-AsanMessageBox -Text 'TCP/IP SNMP 해제와 일반 프린터 양방향 지원 해제를 완료했습니다.' -Caption '일괄 수정 완료' -Buttons 'OK' -Icon 'Information')
             }

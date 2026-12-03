@@ -3054,8 +3054,8 @@ function Invoke-AsanStandardPolicyAtomic {
                 $attr = (Get-ItemProperty -LiteralPath $_.PSPath -Name 'Attributes' -ErrorAction SilentlyContinue).Attributes
                 if ($null -ne $attr) {
                     $rawInt64 = [int64]$attr
-                    $curUInt  = [uint32]($rawInt64 -band [int64]0xFFFFFFFF)
-                    $newUInt  = [uint32]($curUInt -band [uint32]0xFFFFF7FF)
+                    $curUInt  = [uint32]($rawInt64 -band 0xFFFFFFFFL)
+                    $newUInt  = [uint32]($curUInt -band 0xFFFFF7FFL)
                     $regDword = [BitConverter]::ToInt32([BitConverter]::GetBytes($newUInt), 0)
                     Set-ItemProperty -LiteralPath $_.PSPath -Name 'Attributes' -Value $regDword -Type DWord -ErrorAction SilentlyContinue
                 }
@@ -3819,7 +3819,7 @@ function Get-InstalledPrintersVerifyInfo {
             if (Test-Path -LiteralPath $pKey) {
                 $attr = (Get-ItemProperty -LiteralPath $pKey -Name 'Attributes' -ErrorAction SilentlyContinue).Attributes
                 if ($null -ne $attr) {
-                    $uVal   = [uint32]([int64]$attr -band [int64]0xFFFFFFFF)
+                    $uVal   = [uint32]([int64]$attr -band 0xFFFFFFFFL)
                     $bidiOn = (($uVal -band [uint32]0x00000800) -ne 0)
                     if ($bidiOn) {
                         if ($isUsbSpecial) {

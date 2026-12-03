@@ -1161,7 +1161,7 @@ function Show-BugReportDialog {
     $cmbCat.Width         = 240
     $cmbCat.Anchor        = [System.Windows.Forms.AnchorStyles]::Left
     $cmbCat.Margin        = New-Object System.Windows.Forms.Padding(0, 3, 0, 4)
-    foreach ($cat in @('복원/드라이버 오류', '백업 오류', 'WSD/포트 전환', '공유 인증/SID 충돌', '특수/바코드 프린터', 'UI/프로그램 버그', '기타')) {
+    foreach ($cat in @('복원/드라이버 오류', '백업 오류', '표준 설정 오류', 'WSD/포트 전환', '공유 인증/SID 충돌', '특수/바코드 프린터', 'UI/프로그램 버그', '기타')) {
         [void]$cmbCat.Items.Add($cat)
     }
     $catIdx = $cmbCat.Items.IndexOf($DefaultCategory)
@@ -1343,6 +1343,8 @@ function Show-BugReportDialog {
 }
 
 function Invoke-ServerLoginAsync {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingPlainTextForPassword', '', Justification = 'The existing WinForms login and native SMB runspace pass the password as text.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingUsernameAndPasswordParams', '', Justification = 'The existing WinForms login and native SMB runspace pass the password as text.')]
     param(
         [string]$UserName,
         [string]$Password
