@@ -1,92 +1,204 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="518" viewBox="0 0 1040 518" role="img" aria-labelledby="title description">
-  <title id="title">Asan Printer Manager v1.0.0-beta.7 출력 확인 탭</title>
-  <desc id="description">릴리즈의 탭과 버튼 이름을 반영한 화면 예시. 더미 프린터에서 SNMP와 양방향 상태를 확인하고 표준 설정을 수정할 수 있다.</desc>
-  <defs>
-    <clipPath id="window"><rect width="1040" height="518" rx="10"/></clipPath>
-  </defs>
-  <g clip-path="url(#window)" font-family="'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans CJK KR', sans-serif" font-size="14" fill="#142223">
-    <rect width="1040" height="518" fill="#e7eeee"/>
-    <rect x="0.5" y="0.5" width="1039" height="517" rx="10" fill="none" stroke="#8ea5a4"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 740" width="1320" height="740" font-family="'Malgun Gothic','Segoe UI',sans-serif">
+  <rect width="1320" height="740" fill="#DDE6E6" />
 
-    <path fill="#fff" d="M0 0h1040v32H0z"/>
-    <text x="16" y="21" font-size="13">프린터 마이그레이션 도구 v1.0.0-beta.7</text>
-    <path d="M940 16h9m28-5h9v9h-9z m39 0 9 9m0-9-9 9" fill="none" stroke="#506365"/>
+  <!-- Left Main Window (2-Page GUI: 1. 백업 / 2. 복원) -->
+  <g transform="translate(20, 20)">
+    <rect x="0" y="0" width="840" height="700" rx="6" fill="#E7EEEE" stroke="#8EA5A4" stroke-width="1.5" />
+    <!-- Title Bar -->
+    <rect x="0" y="0" width="840" height="28" rx="6" fill="#F2F6F6" />
+    <text x="14" y="18" font-size="11.5" font-weight="bold" fill="#142223">Asan Printer Manager v2.0.0</text>
+    <!-- Brand Header -->
+    <rect x="0" y="28" width="840" height="50" fill="#005658" />
+    <circle cx="28" cy="53" r="15" fill="#006769" stroke="#5FAAA9" stroke-width="1.5" />
+    <rect x="21" y="47" width="14" height="10" fill="#FFFFFF" />
+    <circle cx="32" cy="50" r="2" fill="#F68B1F" />
+    <text x="52" y="49" font-size="14" font-weight="bold" fill="#FFFFFF">Asan Printer Manager</text>
+    <text x="52" y="66" font-size="10.5" fill="#CAE8E7">v2.0.0 · Windows 10 / 11 프린터 이관 도구</text>
+    <rect x="548" y="39" width="174" height="28" rx="4" fill="#148A5E" />
+    <text x="635" y="57" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">사내망 · 서버 연결됨</text>
+    <rect x="730" y="39" width="96" height="28" rx="4" fill="#107072" stroke="#5FAAA9" />
+    <text x="778" y="57" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">새로고침 (F5)</text>
+    <rect x="0" y="78" width="840" height="2" fill="#F68B1F" />
 
-    <path fill="#005658" d="M0 32h1040v66H0z"/>
-    <path fill="#f68b1f" d="M0 96h1040v2H0z"/>
-    <rect x="16" y="45" width="40" height="40" rx="8" fill="#107072" stroke="#5faaa9"/>
-    <path d="M29 59v-6h14v6m-14 11h-5V59h24v11h-5m-14-4h14v12H29zm12-4h3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="66" y="62" fill="#fff" font-size="19" font-weight="700">프린터 · 드라이버 마이그레이션 도구</text>
-    <text x="66" y="83" fill="#cae8e7" font-size="13">기존 PC와 새 PC 간 프린터·드라이버 간편 이관  v1.0.0-beta.7</text>
-    <rect x="674" y="49" width="148" height="32" rx="5" fill="#107072" stroke="#5faaa9"/>
-    <circle cx="687" cy="65" r="3" fill="#cae8e7"/>
-    <text x="750" y="70" text-anchor="middle" fill="#fff" font-size="13">사내망 미연결</text>
-    <rect x="834" y="49" width="88" height="32" rx="5" fill="#107072" stroke="#5faaa9"/>
-    <text x="878" y="70" text-anchor="middle" fill="#fff" font-size="13">새로고침</text>
-    <rect x="934" y="49" width="88" height="32" rx="5" fill="#aa5005"/>
-    <text x="978" y="70" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">오류 신고</text>
+    <!-- Meta Bar -->
+    <rect x="0" y="80" width="840" height="26" fill="#EDF3F3" />
+    <text x="16" y="97" font-size="10.5" font-weight="bold" fill="#142223">PC: OFFICE-PC01</text>
+    <text x="150" y="97" font-size="10.5" fill="#2F4244">IP: 192.0.2.15</text>
+    <text x="275" y="97" font-size="10.5" fill="#2F4244">OS: Windows 10 / 11</text>
+    <line x1="0" y1="106" x2="840" y2="106" stroke="#C6D4D3" />
 
-    <path fill="#edf3f3" d="M0 98h1040v32H0z"/>
-    <text x="18" y="119" fill="#2f4244" font-size="13">PC-NEW-01 · Windows 11</text>
-    <g text-anchor="middle" font-weight="700">
-      <path fill="#dce6e5" d="M16 143h640v39H16z"/>
-      <path fill="#fff" d="M336 143h160v39H336z"/>
-      <path fill="#006769" d="M336 143h160v3H336z"/>
-      <path d="M176 144v38m160-38v38m160-38v38" fill="none" stroke="#c6d4d3"/>
-      <text x="96" y="168">1. 기존 PC 백업</text>
-      <text x="256" y="168">2. 새 PC 복원</text>
-      <text x="416" y="168" fill="#004d4f">3. 출력 확인</text>
-      <text x="576" y="168">4. 서버 관리</text>
-    </g>
-    <rect x="16" y="182" width="1008" height="292" fill="#f4f8f8" stroke="#c6d4d3"/>
-    <rect x="28" y="194" width="984" height="38" rx="4" fill="#e4f2f1" stroke="#a0bbb8"/>
-    <path fill="#006769" d="M28 195h4v36h-4z"/>
-    <text x="43" y="218" fill="#004d4f" font-weight="700">설치된 프린터 일반 2대 · 특수 0대 중 1대의 표준 설정을 수정해야 합니다. 표준 설정 일괄 수정을 눌러 주세요.</text>
+    <!-- 2-Page Tab Switcher -->
+    <rect x="12" y="114" width="150" height="32" fill="#FFFFFF" stroke="#C6D4D3" />
+    <rect x="12" y="114" width="150" height="4" fill="#006769" />
+    <text x="87" y="135" font-size="12" font-weight="bold" fill="#004D4F" text-anchor="middle">1. 백업</text>
+    <rect x="168" y="114" width="150" height="32" fill="#D9E7E6" stroke="#C6D4D3" />
+    <text x="243" y="135" font-size="12" fill="#2F4244" text-anchor="middle">2. 복원</text>
 
-    <g text-anchor="middle" font-size="13">
-      <rect x="28" y="241" width="110" height="28" rx="4" fill="#fff" stroke="#8ea5a4"/>
-      <text x="83" y="260">목록 새로고침</text>
-      <rect x="146" y="241" width="158" height="28" rx="4" fill="#aa5005"/>
-      <text x="225" y="260" fill="#fff" font-weight="700">표준 설정 일괄 수정</text>
-      <rect x="312" y="241" width="146" height="28" rx="4" fill="#fff4f3" stroke="#b93e31"/>
-      <text x="385" y="260" fill="#9e261c">인쇄 대기열 초기화</text>
-    </g>
+    <!-- Page 1 Content Card -->
+    <rect x="12" y="152" width="816" height="38" fill="#FFFFFF" stroke="#C6D4D3" />
+    <rect x="12" y="152" width="4" height="38" fill="#006769" />
+    <text x="26" y="175" font-size="11.5" font-weight="bold" fill="#142223">물리 프린터 4대 감지됨 (Zebra 1 · 특수 1)</text>
+    <rect x="502" y="158" width="166" height="25" rx="3" fill="#E4F2F1" />
+    <text x="585" y="175" font-size="10.5" font-weight="bold" fill="#004D4F" text-anchor="middle">Read-Only · 테스트 인쇄 없음</text>
+    <rect x="676" y="158" width="70" height="25" fill="#FFFFFF" stroke="#8EA5A4" />
+    <text x="711" y="175" font-size="10.5" font-weight="bold" fill="#142223" text-anchor="middle">전체 선택</text>
+    <rect x="752" y="158" width="70" height="25" fill="#FFFFFF" stroke="#8EA5A4" />
+    <text x="787" y="175" font-size="10.5" font-weight="bold" fill="#142223" text-anchor="middle">선택 해제</text>
 
-    <rect x="28" y="280" width="984" height="134" fill="#fff" stroke="#c6d4d3"/>
-    <path fill="#0b4f51" d="M28 280h984v32H28z"/>
-    <path fill="#f4f8f8" d="M29 344h982v32H29z"/>
-    <path fill="#fdecea" d="M556 312h68v32h-68zm69 0h82v32h-82z"/>
-    <path d="M86 312v64m118-64v64m197-64v64m154-64v64m69-64v64m83-64v64m212-64v64M28 344h984M28 376h984" fill="none" stroke="#d3dfdf"/>
-    <g fill="#fff" font-size="13" font-weight="700">
-      <text x="40" y="301">기본</text><text x="98" y="301">구분</text>
-      <text x="216" y="301">프린터 이름</text><text x="413" y="301">포트</text>
-      <text x="567" y="301">SNMP</text><text x="636" y="301">양방향</text>
-      <text x="719" y="301">드라이버</text><text x="931" y="301">상태</text>
-    </g>
-    <g font-size="13">
-      <text x="40" y="333">기본</text><text x="98" y="333">일반</text>
-      <text x="216" y="333">Printer-A</text><text x="413" y="333">192.0.2.10</text>
-      <text x="567" y="333" fill="#9e261c" font-weight="700">ON</text><text x="636" y="333" fill="#9e261c" font-weight="700">ON</text>
-      <text x="719" y="333">Example PCL6</text><text x="931" y="333" fill="#004d4f">정상</text>
-      <text x="98" y="365">일반</text><text x="216" y="365">Printer-B</text>
-      <text x="413" y="365">192.0.2.11</text><text x="567" y="365">OFF</text>
-      <text x="636" y="365">OFF</text><text x="719" y="365">Example PCL6</text>
-      <text x="931" y="365" fill="#004d4f">정상</text>
-    </g>
+    <!-- Physical Printer Grid -->
+    <rect x="12" y="196" width="816" height="196" fill="#FFFFFF" stroke="#C6D4D3" />
+    <rect x="12" y="196" width="816" height="30" fill="#0B4F51" />
+    <text x="28" y="216" font-size="11" font-weight="bold" fill="#FFFFFF">선택</text>
+    <text x="82" y="216" font-size="11" font-weight="bold" fill="#FFFFFF">등급</text>
+    <text x="166" y="216" font-size="11" font-weight="bold" fill="#FFFFFF">프린터명</text>
+    <text x="456" y="216" font-size="11" font-weight="bold" fill="#FFFFFF">포트 (표준 / WSD변환)</text>
+    <text x="676" y="216" font-size="11" font-weight="bold" fill="#FFFFFF">상태</text>
 
-    <g text-anchor="middle" font-size="13" font-weight="700">
-      <rect x="28" y="426" width="176" height="36" rx="5" fill="#006769"/>
-      <text x="116" y="449" fill="#fff">일반 프린터 전체 인쇄</text>
-      <rect x="212" y="426" width="170" height="36" rx="5" fill="#e4f2f1" stroke="#5fa09e"/>
-      <text x="297" y="449" fill="#004d4f">선택 프린터 테스트 인쇄</text>
-      <rect x="636" y="426" width="104" height="36" rx="5" fill="#fff" stroke="#8ea5a4"/>
-      <text x="688" y="449">프린터 속성</text>
-      <rect x="748" y="426" width="118" height="36" rx="5" fill="#fff" stroke="#8ea5a4"/>
-      <text x="807" y="449">인쇄 기본 설정</text>
-      <rect x="874" y="426" width="138" height="36" rx="5" fill="#fff" stroke="#8ea5a4"/>
-      <text x="943" y="449">기본 프린터로 지정</text>
-    </g>
-    <path d="M16 486h1008" stroke="#c6d4d3"/>
-    <text x="18" y="505" fill="#506365" font-size="12">화면 예시 · 더미 데이터</text>
+    <!-- Row 1: Kyocera -->
+    <rect x="13" y="226" width="814" height="32" fill="#FFFFFF" />
+    <rect x="33" y="236" width="13" height="13" fill="#006769" />
+    <text x="39" y="246" font-size="10" fill="#FFFFFF" text-anchor="middle">✓</text>
+    <rect x="74" y="231" width="60" height="22" fill="#E4F2F1" />
+    <text x="104" y="246" font-size="10.5" font-weight="bold" fill="#004D4F" text-anchor="middle">일반</text>
+    <text x="166" y="246" font-size="11" fill="#142223">Kyocera ECOSYS M2540dn</text>
+    <rect x="448" y="230" width="212" height="24" fill="#E2F3F9" />
+    <text x="456" y="246" font-size="10.5" fill="#0280A8">192.0.2.50 (WSD→표준)</text>
+    <text x="676" y="246" font-size="10.5" fill="#142223">WSD 변환 · 기본</text>
+
+    <!-- Row 2: Samsung -->
+    <rect x="13" y="258" width="814" height="32" fill="#F4F8F8" />
+    <rect x="33" y="268" width="13" height="13" fill="#006769" />
+    <text x="39" y="278" font-size="10" fill="#FFFFFF" text-anchor="middle">✓</text>
+    <rect x="74" y="263" width="60" height="22" fill="#E4F2F1" />
+    <text x="104" y="278" font-size="10.5" font-weight="bold" fill="#004D4F" text-anchor="middle">일반</text>
+    <text x="166" y="278" font-size="11" fill="#142223">Samsung SL-M4020ND</text>
+    <text x="456" y="278" font-size="10.5" fill="#142223">198.51.100.30</text>
+    <text x="676" y="278" font-size="10.5" fill="#142223">정상</text>
+
+    <!-- Row 3: Zebra -->
+    <rect x="13" y="290" width="814" height="32" fill="#FFFFFF" />
+    <rect x="33" y="300" width="13" height="13" fill="#006769" />
+    <text x="39" y="310" font-size="10" fill="#FFFFFF" text-anchor="middle">✓</text>
+    <rect x="74" y="295" width="60" height="22" fill="#FFF1DE" />
+    <text x="104" y="310" font-size="10.5" font-weight="bold" fill="#9A4700" text-anchor="middle">Zebra</text>
+    <text x="166" y="310" font-size="11" fill="#142223">ZDesigner ZD410-203dpi ZPL</text>
+    <text x="456" y="310" font-size="10.5" fill="#142223">USB001</text>
+    <text x="676" y="310" font-size="10.5" fill="#142223">USB 오프라인</text>
+
+    <!-- Row 4: SpecialDisplayOnly -->
+    <rect x="13" y="322" width="814" height="32" fill="#F4F8F8" />
+    <rect x="33" y="332" width="13" height="13" fill="#006769" />
+    <text x="39" y="342" font-size="10" fill="#FFFFFF" text-anchor="middle">✓</text>
+    <rect x="74" y="327" width="60" height="22" fill="#F2ECFF" />
+    <text x="104" y="342" font-size="10.5" font-weight="bold" fill="#6224C6" text-anchor="middle">특수</text>
+    <text x="166" y="342" font-size="11" fill="#142223">SISS HODOO SIP-30</text>
+    <text x="456" y="342" font-size="10.5" fill="#142223">203.0.113.45</text>
+    <text x="676" y="342" font-size="10.5" fill="#142223">정상</text>
+
+    <!-- Excluded 1-line Summary -->
+    <rect x="12" y="396" width="816" height="28" fill="#F4F8F8" stroke="#D3DFDF" />
+    <text x="24" y="414" font-size="10.5" fill="#506365">가상/제외 4건 (Microsoft Print to PDF, XPS, Fax, OneNote 등)</text>
+    <rect x="740" y="400" width="80" height="20" fill="#FFFFFF" stroke="#8EA5A4" />
+    <text x="780" y="414" font-size="10" font-weight="bold" fill="#142223" text-anchor="middle">내역 보기</text>
+
+    <!-- Quick Destination Card (Toggle Chips, No Dropdown) -->
+    <rect x="12" y="430" width="816" height="78" fill="#FFFFFF" stroke="#C6D4D3" />
+    <text x="26" y="454" font-size="11" font-weight="bold" fill="#142223">☑ 서버 자동 백업   ☑ 로컬 백업</text>
+    <rect x="244" y="437" width="82" height="26" fill="#006769" stroke="#004D4F" />
+    <text x="285" y="454" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">바탕화면</text>
+    <rect x="332" y="437" width="60" height="26" fill="#FFFFFF" stroke="#8EA5A4" />
+    <text x="362" y="454" font-size="10.5" fill="#142223" text-anchor="middle">C:\</text>
+    <rect x="398" y="437" width="60" height="26" fill="#FFFFFF" stroke="#8EA5A4" />
+    <text x="428" y="454" font-size="10.5" fill="#142223" text-anchor="middle">D:\</text>
+    <rect x="464" y="437" width="96" height="26" fill="#FFFFFF" stroke="#8EA5A4" />
+    <text x="512" y="454" font-size="10.5" fill="#142223" text-anchor="middle">직접 선택...</text>
+    <text x="26" y="492" font-size="10.5" fill="#2F4244">생성 예정: C:\Users\User\Desktop\@프린터백업_OFFICE-PC01_192.0.2.15_20261209_2230</text>
+    <rect x="734" y="474" width="82" height="25" fill="#FFFFFF" stroke="#8EA5A4" />
+    <text x="775" y="491" font-size="10.5" font-weight="bold" fill="#142223" text-anchor="middle">폴더 열기</text>
+
+    <!-- Bottom Action Bar -->
+    <rect x="12" y="518" width="236" height="36" fill="#006769" stroke="#004D4F" />
+    <text x="130" y="541" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">선택 프린터 백업 시작</text>
+    <rect x="598" y="518" width="230" height="36" fill="#FFF1DE" stroke="#E09C52" />
+    <text x="713" y="541" font-size="11" font-weight="bold" fill="#9A4700" text-anchor="middle">Zebra 설정(.drx) 내보내기 도우미</text>
+
+    <!-- Page 2 Compact Preview Card inside lower area -->
+    <rect x="12" y="564" width="816" height="92" fill="#FFFFFF" stroke="#C6D4D3" stroke-dasharray="4,3" />
+    <text x="24" y="584" font-size="11" font-weight="bold" fill="#004D4F">2. 복원 페이지 (1~2클릭 일괄 복원)</text>
+    <text x="24" y="604" font-size="10.5" fill="#2F4244">• 서버 최신 일치 백업 자동 우선 선택 + 로컬 @프린터백업_* 자동 탐색 + [다른 폴더 열기]</text>
+    <text x="24" y="622" font-size="10.5" fill="#2F4244">• 일반 프린터 일괄 자동 복원 (포트·드라이버·DEVMODE·SNMP=0·양방향 OFF) / Zebra [단계별 가이드] / 특수 [기본 설정 보기]</text>
+    <rect x="24" y="630" width="166" height="20" fill="#006769" />
+    <text x="107" y="644" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">선택 프린터 일괄 복원</text>
+    <rect x="200" y="630" width="196" height="20" fill="#FFF1DE" stroke="#E09C52" />
+    <text x="298" y="644" font-size="10" font-weight="bold" fill="#9A4700" text-anchor="middle">표준 설정(SNMP/양방향) 일괄 정리</text>
+
+    <!-- Bottom Unattended Status Bar -->
+    <rect x="0" y="664" width="840" height="36" rx="4" fill="#EDF3F3" />
+    <line x1="0" y1="664" x2="840" y2="664" stroke="#C6D4D3" />
+    <text x="16" y="686" font-size="10.5" fill="#2F4244">스캔 완료: 물리 프린터 4대 · 가상/제외 4건</text>
+    <rect x="556" y="670" width="270" height="24" fill="#FDECEA" stroke="#D98279" />
+    <text x="568" y="686" font-size="10" font-weight="bold" fill="#9E261C">오류 로그 자동 백업됨</text>
+    <rect x="742" y="673" width="76" height="18" fill="#FFFFFF" stroke="#8EA5A4" />
+    <text x="780" y="686" font-size="9.5" font-weight="bold" fill="#142223" text-anchor="middle">폴더 열기</text>
+  </g>
+
+  <!-- Right Side Window: Non-Modal Zebra Step-by-Step Wizard -->
+  <g transform="translate(880, 20)">
+    <rect x="0" y="0" width="420" height="700" rx="6" fill="#E7EEEE" stroke="#8EA5A4" stroke-width="1.5" />
+    <rect x="0" y="0" width="420" height="28" rx="6" fill="#F2F6F6" />
+    <text x="14" y="18" font-size="11" font-weight="bold" fill="#142223">Zebra 반자동 복원 위저드 (Non-modal)</text>
+    <rect x="0" y="28" width="420" height="66" fill="#005658" />
+    <text x="14" y="48" font-size="10" font-weight="bold" fill="#F68B1F">STEP-BY-STEP 위저드 · ZDesigner v8/v10 (.drx)</text>
+    <text x="14" y="68" font-size="12.5" font-weight="bold" fill="#FFFFFF">ZDesigner ZD410-203dpi ZPL</text>
+    <text x="14" y="84" font-size="10" fill="#CAE8E7">드라이버: ZDesigner ZD410-203dpi ZPL</text>
+    <rect x="0" y="94" width="420" height="2" fill="#F68B1F" />
+
+    <!-- STEP 1 -->
+    <rect x="12" y="108" width="396" height="108" fill="#FFFFFF" stroke="#C6D4D3" />
+    <rect x="12" y="108" width="5" height="108" fill="#006769" />
+    <text x="26" y="130" font-size="11" font-weight="bold" fill="#142223">☑ STEP 1. Zebra 드라이버 설치 확인</text>
+    <text x="26" y="152" font-size="10" fill="#004D4F">드라이버 감지됨: ZDesigner ZD410-203dpi ZPL</text>
+    <rect x="26" y="170" width="128" height="28" fill="#FFFFFF" stroke="#8EA5A4" />
+    <text x="90" y="188" font-size="10" font-weight="bold" fill="#142223" text-anchor="middle">드라이버 폴더 열기</text>
+    <rect x="162" y="170" width="110" height="28" fill="#E4F2F1" stroke="#5FA09E" />
+    <text x="217" y="188" font-size="10" font-weight="bold" fill="#004D4F" text-anchor="middle">설치 다시 확인</text>
+
+    <!-- STEP 2 -->
+    <rect x="12" y="226" width="396" height="114" fill="#FFFFFF" stroke="#C6D4D3" />
+    <rect x="12" y="226" width="5" height="114" fill="#0280A8" />
+    <text x="26" y="248" font-size="11" font-weight="bold" fill="#142223">☐ STEP 2. 장치 및 프린터 상단 프린터 큐 승격</text>
+    <text x="26" y="270" font-size="10" fill="#9A4700">미승격 시: USB 케이블을 한 번 뺐다가 다시 꽂아 주세요</text>
+    <text x="26" y="286" font-size="9.5" fill="#506365">(실시간 USB 승격 자동 감지 활성)</text>
+    <rect x="26" y="298" width="156" height="28" fill="#FFF1DE" stroke="#E09C52" />
+    <text x="104" y="316" font-size="10" font-weight="bold" fill="#9A4700" text-anchor="middle">USB 자동 재인식 시도</text>
+
+    <!-- STEP 3 -->
+    <rect x="12" y="350" width="396" height="156" fill="#FFFFFF" stroke="#C6D4D3" />
+    <rect x="12" y="350" width="5" height="156" fill="#006769" />
+    <text x="26" y="372" font-size="11" font-weight="bold" fill="#142223">☐ STEP 3. .drx / .drs 설정 파일 불러오기</text>
+    <text x="26" y="394" font-size="9.5" font-weight="bold" fill="#004D4F">프린터 속성 &gt; 드라이버 설정 &gt; 설정 &gt; 가져오기</text>
+    <rect x="26" y="406" width="366" height="26" fill="#F4F8F8" stroke="#C6D4D3" />
+    <text x="34" y="423" font-size="9.5" fill="#2F4244">...\ZebraSettings\ZD410_Lab_55x30.drx</text>
+    <rect x="26" y="444" width="88" height="28" fill="#FFFFFF" stroke="#8EA5A4" />
+    <text x="70" y="462" font-size="10" font-weight="bold" fill="#142223" text-anchor="middle">경로 복사</text>
+    <rect x="122" y="444" width="134" height="28" fill="#006769" stroke="#004D4F" />
+    <text x="189" y="462" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">프린터 속성 열기</text>
+    <rect x="264" y="444" width="96" height="28" fill="#E4F2F1" stroke="#5FA09E" />
+    <text x="312" y="462" font-size="10" font-weight="bold" fill="#004D4F" text-anchor="middle">파일 선택...</text>
+
+    <!-- STEP 4 -->
+    <rect x="12" y="516" width="396" height="110" fill="#FFF1DE" stroke="#E09C52" />
+    <rect x="12" y="516" width="5" height="110" fill="#E07008" />
+    <text x="26" y="540" font-size="11" font-weight="bold" fill="#9A4700">☐ STEP 4. [적용] 버튼 반드시 클릭 후 완료 체크</text>
+    <text x="26" y="564" font-size="10.5" font-weight="bold" fill="#9A4700">설정 파일을 불러온 직후 반드시 우측 하단의</text>
+    <text x="26" y="582" font-size="10.5" font-weight="bold" fill="#9A4700">[적용(Apply)] 버튼을 먼저 클릭한 뒤 [확인]을 누르세요.</text>
+
+    <!-- Wizard Footer -->
+    <rect x="0" y="652" width="420" height="48" rx="4" fill="#EDF3F3" />
+    <line x1="0" y1="652" x2="420" y2="652" stroke="#C6D4D3" />
+    <rect x="202" y="662" width="114" height="28" fill="#E4F2F1" stroke="#5FA09E" />
+    <text x="259" y="680" font-size="10" font-weight="bold" fill="#004D4F" text-anchor="middle">기본 설정 보기</text>
+    <rect x="324" y="662" width="80" height="28" fill="#FFFFFF" stroke="#8EA5A4" />
+    <text x="364" y="680" font-size="10" font-weight="bold" fill="#142223" text-anchor="middle">닫기</text>
   </g>
 </svg>
