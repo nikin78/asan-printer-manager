@@ -786,7 +786,7 @@ namespace AsanPrinterManager.Services
                 return std;
             }
 
-            // 3) Standard TCP/IP Port (Monitor registry or direct IPv4 port name when not WSD)
+            // 3) Standard TCP/IP Port (Standard TCP/IP Monitor, Vendor/LPR Monitors, or direct IPv4 port name when not WSD)
             if (!cleanNoColon.StartsWith("WSD", StringComparison.OrdinalIgnoreCase))
             {
                 TcpPortMetadata tcpMeta;
@@ -795,6 +795,10 @@ namespace AsanPrinterManager.Services
                 {
                     string resolvedTcpIp = ResolveHostToIpIfKnown(tcpMeta.HostAddress, snapshot.HostToIpHints);
                     string extractedTcpIp = NetworkAddressHelper.ExtractFirstUsableIPv4(resolvedTcpIp, false);
+                    if (string.IsNullOrEmpty(extractedTcpIp))
+                    {
+                        extractedTcpIp = NetworkAddressHelper.ExtractFirstUsableIPv4(cleanNoColon, false);
+                    }
                     if (!string.IsNullOrEmpty(extractedTcpIp))
                     {
                         std.Kind = StandardPortKind.TcpIp;

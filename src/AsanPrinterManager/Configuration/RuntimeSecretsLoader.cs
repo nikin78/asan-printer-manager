@@ -31,6 +31,14 @@ namespace AsanPrinterManager.Configuration
             return config;
         }
 
+        private static readonly string[] SecretFileNames = new string[]
+        {
+            "secrets.local.json",
+            "secrets.local.json.txt",
+            "secrets.local.json.json",
+            "appsettings.local.json"
+        };
+
         public static string ResolveSecretsFilePath(string explicitPath, string baseDirectory)
         {
             List<string> candidates = new List<string>();
@@ -52,18 +60,26 @@ namespace AsanPrinterManager.Configuration
                     effectiveDir = AppDomain.CurrentDomain.BaseDirectory;
                 }
 
-                if (!string.IsNullOrWhiteSpace(effectiveDir))
+                AddDirectoryAndAncestorCandidates(candidates, effectiveDir, 3);
+
+                try
                 {
-                    candidates.Add(Path.Combine(effectiveDir, "secrets.local.json"));
-                    candidates.Add(Path.Combine(effectiveDir, "secrets.local.json.txt"));
-                    candidates.Add(Path.Combine(effectiveDir, "secrets.local.json.json"));
-                    candidates.Add(Path.Combine(effectiveDir, "appsettings.local.json"));
+                    AddDirectoryAndAncestorCandidates(candidates, Environment.CurrentDirectory, 1);
+                }
+                catch
+                {
                 }
 
                 string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
                 if (!string.IsNullOrWhiteSpace(localAppData))
                 {
-                    candidates.Add(Path.Combine(localAppData, "AsanPrinterManager", "secrets.local.json"));
+                    AddDirectoryCandidates(candidates, Path.Combine(localAppData, "AsanPrinterManager"));
+                }
+
+                string commonAppData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+                if (!string.IsNullOrWhiteSpace(commonAppData))
+                {
+                    AddDirectoryCandidates(candidates, Path.Combine(commonAppData, "AsanPrinterManager"));
                 }
             }
 
@@ -76,6 +92,61 @@ namespace AsanPrinterManager.Configuration
                 }
             }
             return null;
+        }
+
+        private static void AddDirectoryAndAncestorCandidates(List<string> candidates, string startDir, int maxParentHops)
+        {
+            if (string.IsNullOrWhiteSpace(startDir))
+            {
+                return;
+            }
+            try
+            {
+                DirectoryInfo current = new DirectoryInfo(startDir.Trim());
+                int hop = 0;
+                while (current != null && hop <= maxParentHops)
+                {
+                    // Never probe bare drive roots (e.g. C:\ or D:\) for secrets files.
+                    if (current.Parent == null)
+                    {
+                        break;
+                    }
+                    AddDirectoryCandidates(candidates, current.FullName);
+                    current = current.Parent;
+                    hop++;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static void AddDirectoryCandidates(List<string> candidates, string dirPath)
+        {
+            if (string.IsNullOrWhiteSpace(dirPath))
+            {
+                return;
+            }
+            for (int i = 0; i < SecretFileNames.Length; i++)
+            {
+                string full = Path.Combine(dirPath, SecretFileNames[i]);
+                if (!ContainsPathIgnoreCase(candidates, full))
+                {
+                    candidates.Add(full);
+                }
+            }
+        }
+
+        private static bool ContainsPathIgnoreCase(List<string> list, string candidate)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (string.Equals(list[i], candidate, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         public static bool IsUsableSecretValue(string secret)
@@ -108,12 +179,20 @@ namespace AsanPrinterManager.Configuration
                 }
 
                 string user = JsonSerializerHelper.GetString(map, "DefaultUser", null);
+                if (string.IsNullOrWhiteSpace(user))
+                {
+                    user = JsonSerializerHelper.GetString(map, "UserName", null);
+                }
                 if (!string.IsNullOrWhiteSpace(user))
                 {
                     config.DefaultUser = user.Trim();
                 }
 
                 List<string> passwords = JsonSerializerHelper.GetStringList(map, "DefaultPasswords");
+                if (passwords.Count == 0)
+                {
+                    passwords = JsonSerializerHelper.GetStringList(map, "Passwords");
+                }
                 for (int i = 0; i < passwords.Count; i++)
                 {
                     string pw = passwords[i];
@@ -128,24 +207,40 @@ namespace AsanPrinterManager.Configuration
                 {
                     serverIp = JsonSerializerHelper.GetString(map, "ServerHost", null);
                 }
+                if (string.IsNullOrWhiteSpace(serverIp))
+                {
+                    serverIp = JsonSerializerHelper.GetString(map, "BackupServer", null);
+                }
                 if (!string.IsNullOrWhiteSpace(serverIp))
                 {
                     config.ServerHost = serverIp.Trim();
                 }
 
                 string dnsIp = JsonSerializerHelper.GetString(map, "InternalDnsIP", null);
+                if (string.IsNullOrWhiteSpace(dnsIp))
+                {
+                    dnsIp = JsonSerializerHelper.GetString(map, "InternalDnsHost", null);
+                }
                 if (!string.IsNullOrWhiteSpace(dnsIp))
                 {
                     config.InternalDnsHost = dnsIp.Trim();
                 }
 
                 string localRoot = JsonSerializerHelper.GetString(map, "LocalBackupRoot", null);
+                if (string.IsNullOrWhiteSpace(localRoot))
+                {
+                    localRoot = JsonSerializerHelper.GetString(map, "OfflineLocalRoot", null);
+                }
                 if (!string.IsNullOrWhiteSpace(localRoot))
                 {
                     config.LocalBackupRoot = localRoot.Trim();
                 }
 
                 List<string> shares = JsonSerializerHelper.GetStringList(map, "CandidateShares");
+                if (shares.Count == 0)
+                {
+                    shares = JsonSerializerHelper.GetStringList(map, "Shares");
+                }
                 for (int i = 0; i < shares.Count; i++)
                 {
                     if (!config.CandidateShares.Contains(shares[i]))

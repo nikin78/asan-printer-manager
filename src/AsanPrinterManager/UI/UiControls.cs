@@ -288,6 +288,15 @@ namespace AsanPrinterManager.UI
             }
         }
 
+        public void SetControlTip(Control control, string tipText)
+        {
+            if (control == null)
+            {
+                return;
+            }
+            _toolTip.SetToolTip(control, string.IsNullOrWhiteSpace(tipText) ? null : tipText);
+        }
+
         public void AttachContainer(Control container)
         {
             if (container == null)
@@ -343,6 +352,40 @@ namespace AsanPrinterManager.UI
         public void Dispose()
         {
             _toolTip.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Single-line path/status label rendered via GDI TextRenderer with EndEllipsis and NoPrefix,
+    /// preventing multi-line wrap clipping or layout overflow on long file paths and high DPI.
+    /// </summary>
+    public sealed class SingleLineEllipsisLabel : Label
+    {
+        public SingleLineEllipsisLabel()
+        {
+            AutoSize = false;
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            using (SolidBrush bg = new SolidBrush(BackColor))
+            {
+                e.Graphics.FillRectangle(bg, ClientRectangle);
+            }
+
+            Rectangle textRect = new Rectangle(
+                Padding.Left,
+                Padding.Top,
+                Math.Max(1, Width - Padding.Horizontal),
+                Math.Max(1, Height - Padding.Vertical));
+
+            TextFormatFlags flags = TextFormatFlags.SingleLine |
+                                    TextFormatFlags.VerticalCenter |
+                                    TextFormatFlags.Left |
+                                    TextFormatFlags.EndEllipsis |
+                                    TextFormatFlags.NoPrefix;
+            TextRenderer.DrawText(e.Graphics, Text ?? string.Empty, Font, textRect, ForeColor, flags);
         }
     }
 

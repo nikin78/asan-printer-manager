@@ -29,6 +29,7 @@ namespace AsanPrinterManager.Native
         private const string NtPrintersRegPath = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Print\Printers";
         private const string SystemPrintersRegPath = @"SYSTEM\CurrentControlSet\Control\Print\Printers";
         private const string NtPortsRegPath = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Ports";
+        private const string MonitorsRootRegPath = @"SYSTEM\CurrentControlSet\Control\Print\Monitors";
         private const string TcpMonitorPortsRegPath = @"SYSTEM\CurrentControlSet\Control\Print\Monitors\Standard TCP/IP Port\Ports";
         private const string WsdMonitorPortsRegPath = @"SYSTEM\CurrentControlSet\Control\Print\Monitors\WSD Port\Ports";
         private const string DriversX64RegPath = @"SYSTEM\CurrentControlSet\Control\Print\Environments\Windows x64\Drivers";
@@ -362,7 +363,6 @@ namespace AsanPrinterManager.Native
                             string regPort = Convert.ToString(pk.GetValue("Port", string.Empty));
                             string regShare = Convert.ToString(pk.GetValue("Share Name", string.Empty));
                             object regAttrObj = pk.GetValue("Attributes", null);
-                            object regStatObj = pk.GetValue("Status", null);
 
                             if (string.IsNullOrEmpty(rec.DriverName) && !string.IsNullOrWhiteSpace(regDrv))
                             {
@@ -376,14 +376,12 @@ namespace AsanPrinterManager.Native
                             {
                                 rec.ShareName = regShare.Trim();
                             }
-                            if (rec.Attributes == 0u && regAttrObj != null)
+                            // Registry "Status" (e.g. 0x00000180) is an internal spooler object flag, NOT Win32 PRINTER_STATUS_*.
+                            // Never map registry "Status" onto rec.Status (0x80 collides with PRINTER_STATUS_OFFLINE).
+                            if (!rec.DiscoveredViaWinSpool && rec.Attributes == 0u && regAttrObj != null)
                             {
                                 rec.Attributes = PrinterAttributeBitwise.FromRegDwordValue(regAttrObj);
                                 rec.WorkOffline = (rec.Attributes & WinSpoolConstants.PrinterAttributeWorkOffline) != 0u;
-                            }
-                            if (rec.Status == 0u && regStatObj != null)
-                            {
-                                rec.Status = PrinterAttributeBitwise.FromRegDwordValue(regStatObj);
                             }
 
                             if (rec.RawDevModeBytes == null)
@@ -547,13 +545,69 @@ namespace AsanPrinterManager.Native
             }
         }
 
+        private static readonly string[] MonitorHostValueNames = new string[]
+        {
+            "HostName",
+            "IPAddress",
+            "PrinterHostAddress",
+            "HostAddress",
+            "Host",
+            "IP",
+            "Server Name",
+            "ServerName",
+            "Server",
+            "TargetAddress"
+        };
+
         private static void ReadTcpPortsFromRegistryReadOnly(
+            Dictionary<string, TcpPortMetadata> tcpPorts,
+            Dictionary<string, string> hostToIpHints)
+        {
+            // 1. Standard TCP/IP Port monitor (primary)
+            ReadMonitorPortsKeyReadOnly(TcpMonitorPortsRegPath, false, tcpPorts, hostToIpHints);
+
+            // 2. Vendor & LPR TCP/IP port monitors (Kyocera, Samsung, HP, Canon, LPR Port, etc.)
+            try
+            {
+                using (RegistryKey monitorsRoot = Registry.LocalMachine.OpenSubKey(MonitorsRootRegPath, false))
+                {
+                    if (monitorsRoot == null)
+                    {
+                        return;
+                    }
+                    string[] monitorNames = monitorsRoot.GetSubKeyNames();
+                    for (int i = 0; i < monitorNames.Length; i++)
+                    {
+                        string monName = monitorNames[i];
+                        if (string.IsNullOrWhiteSpace(monName))
+                        {
+                            continue;
+                        }
+                        if (string.Equals(monName, "Standard TCP/IP Port", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(monName, "WSD Port", StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+                        bool isLprMonitor = monName.IndexOf("LPR", StringComparison.OrdinalIgnoreCase) >= 0;
+                        string portsSubPath = MonitorsRootRegPath + "\\" + monName + "\\Ports";
+                        ReadMonitorPortsKeyReadOnly(portsSubPath, isLprMonitor, tcpPorts, hostToIpHints);
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static void ReadMonitorPortsKeyReadOnly(
+            string portsRegPath,
+            bool defaultLprProtocol,
             Dictionary<string, TcpPortMetadata> tcpPorts,
             Dictionary<string, string> hostToIpHints)
         {
             try
             {
-                using (RegistryKey root = Registry.LocalMachine.OpenSubKey(TcpMonitorPortsRegPath, false))
+                using (RegistryKey root = Registry.LocalMachine.OpenSubKey(portsRegPath, false))
                 {
                     if (root == null)
                     {
@@ -567,15 +621,49 @@ namespace AsanPrinterManager.Native
                         {
                             continue;
                         }
+                        if (tcpPorts.ContainsKey(portName))
+                        {
+                            continue;
+                        }
                         using (RegistryKey pk = root.OpenSubKey(portName, false))
                         {
                             if (pk == null)
                             {
                                 continue;
                             }
+
                             string hostName = Convert.ToString(pk.GetValue("HostName", string.Empty)).Trim();
                             string ipAddr = Convert.ToString(pk.GetValue("IPAddress", string.Empty)).Trim();
-                            string effectiveHost = !string.IsNullOrEmpty(hostName) ? hostName : ipAddr;
+                            string effectiveHost = string.Empty;
+
+                            for (int h = 0; h < MonitorHostValueNames.Length; h++)
+                            {
+                                string candidate = Convert.ToString(pk.GetValue(MonitorHostValueNames[h], string.Empty)).Trim();
+                                if (!string.IsNullOrEmpty(candidate))
+                                {
+                                    effectiveHost = candidate;
+                                    if (NetworkAddressHelper.IsUsableIPv4(candidate))
+                                    {
+                                        break;
+                                    }
+                                }
+                            }
+
+                            string lprQueueFromPortName = string.Empty;
+                            int colonIdx = portName.IndexOf(':');
+                            if (colonIdx > 0 && colonIdx < portName.Length - 1)
+                            {
+                                string leftPart = portName.Substring(0, colonIdx).Trim();
+                                if (NetworkAddressHelper.IsUsableIPv4(leftPart))
+                                {
+                                    if (string.IsNullOrEmpty(effectiveHost))
+                                    {
+                                        effectiveHost = leftPart;
+                                    }
+                                    lprQueueFromPortName = portName.Substring(colonIdx + 1).Trim();
+                                }
+                            }
+
                             if (string.IsNullOrEmpty(effectiveHost))
                             {
                                 string fromPort = NetworkAddressHelper.ExtractFirstUsableIPv4(portName, false);
@@ -585,15 +673,24 @@ namespace AsanPrinterManager.Native
                                 }
                             }
 
-                            int proto = 1;
+                            if (string.IsNullOrEmpty(effectiveHost))
+                            {
+                                continue;
+                            }
+
+                            int proto = defaultLprProtocol || !string.IsNullOrEmpty(lprQueueFromPortName) ? 2 : 1;
                             object protoObj = pk.GetValue("Protocol", null);
                             if (protoObj != null)
                             {
-                                int.TryParse(Convert.ToString(protoObj), out proto);
+                                int parsedProto;
+                                if (int.TryParse(Convert.ToString(protoObj), out parsedProto) && (parsedProto == 1 || parsedProto == 2))
+                                {
+                                    proto = parsedProto;
+                                }
                             }
 
                             uint portNumber = proto == 2 ? 515u : 9100u;
-                            object pNumObj = pk.GetValue("PortNumber", null);
+                            object pNumObj = pk.GetValue("PortNumber", pk.GetValue("Port Number", null));
                             if (pNumObj != null)
                             {
                                 uint parsedNum = PrinterAttributeBitwise.FromRegDwordValue(pNumObj);
@@ -603,8 +700,13 @@ namespace AsanPrinterManager.Native
                                 }
                             }
 
-                            string queue = Convert.ToString(pk.GetValue("Queue", string.Empty)).Trim();
-                            uint byteCnt = PrinterAttributeBitwise.FromRegDwordValue(pk.GetValue("LPR Byte Counting", 0));
+                            string queue = Convert.ToString(pk.GetValue("Queue", pk.GetValue("Printer Name", string.Empty))).Trim();
+                            if (string.IsNullOrEmpty(queue) && !string.IsNullOrEmpty(lprQueueFromPortName))
+                            {
+                                queue = lprQueueFromPortName;
+                            }
+                            uint byteCnt = PrinterAttributeBitwise.FromRegDwordValue(
+                                pk.GetValue("LPR Byte Counting", pk.GetValue("EnableBannerPage", 0)));
                             uint snmp = PrinterAttributeBitwise.FromRegDwordValue(pk.GetValue("SNMP Enabled", 0));
 
                             TcpPortMetadata meta = new TcpPortMetadata();
@@ -616,6 +718,12 @@ namespace AsanPrinterManager.Native
                             meta.LprByteCounting = byteCnt != 0u;
                             meta.SnmpEnabled = snmp != 0u;
                             tcpPorts[portName] = meta;
+
+                            string trimmedNoColon = portName.TrimEnd(':');
+                            if (!string.IsNullOrEmpty(trimmedNoColon) && !tcpPorts.ContainsKey(trimmedNoColon))
+                            {
+                                tcpPorts[trimmedNoColon] = meta;
+                            }
 
                             if (!string.IsNullOrEmpty(hostName) && NetworkAddressHelper.IsUsableIPv4(ipAddr))
                             {
@@ -968,6 +1076,65 @@ namespace AsanPrinterManager.Native
             snapshot.IsWindows11 = build >= 22000 || caption.IndexOf("Windows 11", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
+        internal static HashSet<string> GetAllLocalUsableIpv4Addresses()
+        {
+            HashSet<string> set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                NetworkInterface[] nics = NetworkInterface.GetAllNetworkInterfaces();
+                for (int i = 0; i < nics.Length; i++)
+                {
+                    NetworkInterface nic = nics[i];
+                    if (nic == null || nic.OperationalStatus != OperationalStatus.Up)
+                    {
+                        continue;
+                    }
+                    if (nic.NetworkInterfaceType == NetworkInterfaceType.Loopback ||
+                        nic.NetworkInterfaceType == NetworkInterfaceType.Tunnel)
+                    {
+                        continue;
+                    }
+                    IPInterfaceProperties props = nic.GetIPProperties();
+                    foreach (UnicastIPAddressInformation ua in props.UnicastAddresses)
+                    {
+                        if (ua != null && ua.Address != null && ua.Address.AddressFamily == AddressFamily.InterNetwork)
+                        {
+                            string ip = ua.Address.ToString();
+                            if (NetworkAddressHelper.IsUsableIPv4(ip))
+                            {
+                                set.Add(ip);
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return set;
+        }
+
+        private static bool IsExcludedVirtualNicDescription(string desc)
+        {
+            if (string.IsNullOrWhiteSpace(desc))
+            {
+                return false;
+            }
+            string[] virtualTokens = new string[]
+            {
+                "vEthernet", "Hyper-V", "VMware", "VMnet", "VirtualBox", "WSL",
+                "Docker", "Tailscale", "WireGuard", "ZeroTier", "Loopback", "Npcap", "TAP-Windows", "Bluetooth"
+            };
+            for (int i = 0; i < virtualTokens.Length; i++)
+            {
+                if (desc.IndexOf(virtualTokens[i], StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private static string DetectPrimaryLocalIpv4()
         {
             try
@@ -988,10 +1155,7 @@ namespace AsanPrinterManager.Native
                     }
 
                     string desc = (nic.Name + " " + nic.Description);
-                    if (desc.IndexOf("vEthernet", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        desc.IndexOf("VMware", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        desc.IndexOf("VirtualBox", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        desc.IndexOf("WSL", StringComparison.OrdinalIgnoreCase) >= 0)
+                    if (IsExcludedVirtualNicDescription(desc))
                     {
                         continue;
                     }

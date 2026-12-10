@@ -80,6 +80,16 @@ namespace AsanPrinterManager.Native
         }
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        internal struct SHARE_INFO_1
+        {
+            [MarshalAs(UnmanagedType.LPWStr)]
+            public string shi1_netname;
+            public uint shi1_type;
+            [MarshalAs(UnmanagedType.LPWStr)]
+            public string shi1_remark;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         internal struct CREDENTIAL
         {
             public uint Flags;
@@ -174,6 +184,19 @@ namespace AsanPrinterManager.Native
             string lpName,
             int dwFlags,
             bool fForce);
+
+        [DllImport("netapi32.dll", CharSet = CharSet.Unicode)]
+        public static extern int NetShareEnum(
+            string serverName,
+            int level,
+            out IntPtr bufPtr,
+            uint prefMaxLen,
+            out int entriesRead,
+            out int totalEntries,
+            ref int resumeHandle);
+
+        [DllImport("netapi32.dll")]
+        public static extern int NetApiBufferFree(IntPtr buffer);
 
         [DllImport("advapi32.dll", EntryPoint = "CredWriteW", CharSet = CharSet.Unicode, SetLastError = true)]
         public static extern bool CredWrite(ref CREDENTIAL userCredential, uint flags);

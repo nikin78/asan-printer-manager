@@ -64,6 +64,7 @@ namespace AsanPrinterManager.Tests
             RunTest("24. GUI ZebraWizardForm 4-Step USB Rescan & SpecialSettingsForm Display Card", TestGuiSpecialFormsAndUsbPromotion);
             RunTest("25. GUI Unattended AutoBugReportService Status Bar Notification", TestGuiAutoBugReportStatusBar);
             RunTest("26. GUI DPI/Layout Audit (1060x720 & 960x640, Zero AnchorRight/Overlap) & PNG Capture", TestGuiLayoutAuditAndPreviewCapture);
+            RunTest("27. Pure/Suffixed IPv4 & Vendor TCP Monitor + Self-Hosted/Read-Only Server Probe", TestPureIpv4VendorMonitorAndSelfHostedServerProbe);
 
             Console.WriteLine("------------------------------------------------------------------");
             Console.WriteLine(string.Format(" TOTAL: {0} | PASSED: {1} | FAILED: {2}",
@@ -166,7 +167,9 @@ namespace AsanPrinterManager.Tests
                 "XPSPort:",
                 "XPSPort",
                 "TS001",
-                "TS024:"
+                "TS024:",
+                @"\\.\pipe\PDFPrint",
+                @"\\.\pipe\FaxPrint"
             };
 
             for (int i = 0; i < virtualPorts.Length; i++)
@@ -176,10 +179,13 @@ namespace AsanPrinterManager.Tests
                     "Should block virtual port: " + virtualPorts[i]);
             }
 
-            // Ensure physical TSC barcode printer on USB001 is NOT mistaken for TS* virtual port
+            // Ensure physical TSC barcode printer on USB001 or TSC custom port is NOT mistaken for TS* virtual port
             TestAssert.IsFalse(
                 PrinterFilter.IsVirtualPrinter("TSC TTP-244 Pro", "TSC TTP-244 Pro", "USB001"),
                 "Physical TSC printer on USB001 must NOT be blocked as TS* port");
+            TestAssert.IsFalse(
+                PrinterFilter.IsVirtualPrinter("TSC TTP-244 Pro", "TSC TTP-244 Pro", "TSC_PORT01"),
+                "Physical TSC_PORT01 must NOT be blocked by TS\\d+ port rule");
         }
 
         // --------------------------------------------------------------------
@@ -976,7 +982,24 @@ namespace AsanPrinterManager.Tests
                     TestAssert.IsTrue(Convert.ToBoolean(bp.Grid.Rows[i].Cells[0].Value), "Backup grid default checkbox must be True");
                 }
 
+                string expectedDesktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                if (!string.IsNullOrWhiteSpace(expectedDesktop))
+                {
+                    TestAssert.AreEqual(expectedDesktop, bp.SelectedLocalRoot, "Default local backup destination must prioritize Desktop");
+                }
+
                 TestAssert.Contains(bp.ExcludedSummaryText, "가상/제외 2건", "Virtual printers folded into 1-line summary");
+                TestAssert.IsFalse(bp.IsExcludedDrawerVisible, "Excluded drawer starts collapsed");
+                bp.ToggleExcludedDrawer();
+                TestAssert.IsTrue(bp.IsExcludedDrawerVisible, "Clicking excluded summary expands details drawer");
+                IReadOnlyList<string> exItems = bp.GetExcludedDetailItems();
+                TestAssert.AreEqual(2, exItems.Count, "2 excluded detail rows populated");
+                TestAssert.Contains(exItems[0], "포트:", "Excluded detail shows port");
+                TestAssert.Contains(exItems[0], "드라이버:", "Excluded detail shows driver");
+                TestAssert.Contains(exItems[0], "사유:", "Excluded detail shows exact exclusion reason");
+                bp.ToggleExcludedDrawer();
+                TestAssert.IsFalse(bp.IsExcludedDrawerVisible, "Clicking again collapses details drawer");
+
                 TestAssert.IsTrue(bp.IsZebraHelperVisible, "Zebra export helper button visible when Zebra detected");
 
                 TestAssert.IsTrue(bp.SelectQuickLocation("C"), "Quick C:\\ chip selectable");
@@ -1070,13 +1093,10 @@ namespace AsanPrinterManager.Tests
             zItem.DeviceTierCode = DeviceTier.SpecialSemiAuto.ToString();
 
             ZebraRestorePlan plan = specSvc.BuildZebraRestorePlan(zItem, pkgDir, new string[] { zItem.DriverName }, null);
-            using (Form owner = new Form())
             using (ZebraWizardForm wiz = ZebraWizardForm.CreateRestoreWizard(
                 plan, zItem, fake, fake, fake, specSvc, new AppRuntimeConfig(), null, pkgDir, null))
             {
-                owner.Show();
-                wiz.ShowInTaskbar = true;
-                wiz.Show(owner);
+                wiz.Show();
                 Application.DoEvents();
                 TestAssert.AreEqual(4, wiz.StepCount, "ZebraWizardForm renders 4 steps");
                 TestAssert.IsFalse(wiz.IsBackupExportMode, "Restore wizard mode");
@@ -1084,6 +1104,7 @@ namespace AsanPrinterManager.Tests
                 Application.DoEvents();
                 TestAssert.IsTrue(wiz.IsStep2Checked, "STEP 2 USB promotion checked automatically");
                 TestAssert.Contains(wiz.Step2StatusText, "USB001", "Promoted USB port reflected in wizard UI");
+                wiz.Close();
             }
 
             SpecialDisplayCardModel card = new SpecialDisplayCardModel();
@@ -1097,14 +1118,12 @@ namespace AsanPrinterManager.Tests
             card.ColorSummary = "Color";
             card.DriverDataItems["RibbonType"] = "YMCKO";
 
-            using (Form owner = new Form())
             using (SpecialSettingsForm disp = new SpecialSettingsForm(card))
             {
-                owner.Show();
-                disp.ShowInTaskbar = true;
-                disp.Show(owner);
+                disp.Show();
                 Application.DoEvents();
                 TestAssert.AreEqual(8, disp.RowCount, "7 fixed rows + 1 DriverData row shown");
+                disp.Close();
             }
         }
 
@@ -1172,6 +1191,7 @@ namespace AsanPrinterManager.Tests
                 form.SwitchPage(0);
                 Application.DoEvents();
                 AssertControlTreeLayoutClean(form, form.BackupPageControl.Grid, "BackupPage 1060x720");
+                AssertBadgeTextNotClipped(form.BackupPageControl.ReadOnlyBadgeLabel, "ReadOnlyPill 1060x720");
                 CaptureFormPng(form, Path.Combine(previewDir, "backup_1060.png"));
 
                 // Audit 1060x720 Restore Page
@@ -1185,7 +1205,15 @@ namespace AsanPrinterManager.Tests
                 form.SwitchPage(0);
                 Application.DoEvents();
                 AssertControlTreeLayoutClean(form, form.BackupPageControl.Grid, "BackupPage 960x640");
+                AssertBadgeTextNotClipped(form.BackupPageControl.ReadOnlyBadgeLabel, "ReadOnlyPill 960x640");
                 CaptureFormPng(form, Path.Combine(previewDir, "backup_960.png"));
+
+                // Audit 960x640 with expanded excluded drawer
+                form.BackupPageControl.ToggleExcludedDrawer();
+                Application.DoEvents();
+                AssertControlTreeLayoutClean(form, form.BackupPageControl.Grid, "BackupPage 960x640 DrawerOpen");
+                CaptureFormPng(form, Path.Combine(previewDir, "backup_960_drawer.png"));
+                form.BackupPageControl.ToggleExcludedDrawer();
 
                 form.SwitchPage(1);
                 Application.DoEvents();
@@ -1214,28 +1242,24 @@ namespace AsanPrinterManager.Tests
             File.WriteAllText(Path.Combine(zDir, "ZD410_Lab_55x30.drx"), "<ZDesignerSettings />");
             ZebraRestorePlan plan = spec.BuildZebraRestorePlan(zebraPreviewItem, wizPkg, new string[] { zebraPreviewItem.DriverName }, null);
 
-            using (Form owner = new Form())
             using (ZebraWizardForm wiz = ZebraWizardForm.CreateRestoreWizard(
                 plan, zebraPreviewItem, fake, fake, fake, spec, new AppRuntimeConfig(), null, wizPkg, null))
             {
-                owner.Show();
-                wiz.ShowInTaskbar = true;
-                wiz.Show(owner);
+                wiz.Show();
                 Application.DoEvents();
                 AssertNoAnchorRight(wiz, "ZebraWizardForm");
                 CaptureFormPng(wiz, Path.Combine(previewDir, "zebra_wizard.png"));
+                wiz.Close();
             }
 
             SpecialDisplayCardModel card = spec.BuildDisplayCard(specialPreviewItem, null);
-            using (Form owner = new Form())
             using (SpecialSettingsForm disp = new SpecialSettingsForm(card))
             {
-                owner.Show();
-                disp.ShowInTaskbar = true;
-                disp.Show(owner);
+                disp.Show();
                 Application.DoEvents();
                 AssertNoAnchorRight(disp, "SpecialSettingsForm");
                 CaptureFormPng(disp, Path.Combine(previewDir, "special_card.png"));
+                disp.Close();
             }
         }
 
@@ -1322,6 +1346,119 @@ namespace AsanPrinterManager.Tests
             fake.NextSnapshot.Printers.Add(MakeRawPrinter("Microsoft Print to PDF", "Microsoft Print To PDF", "PORTPROMPT:", false));
             fake.NextSnapshot.Printers.Add(MakeRawPrinter("Fax", "Microsoft Shared Fax Driver", "SHRFAX:", false));
             return fake;
+        }
+
+        // --------------------------------------------------------------------
+        // [Test 27] Pure/Suffixed IPv4, Vendor TCP Monitor & Self-Hosted Server Probe
+        // --------------------------------------------------------------------
+        private static void TestPureIpv4VendorMonitorAndSelfHostedServerProbe()
+        {
+            FakePrinterSystem fake = new FakePrinterSystem();
+            fake.NextSnapshot.ComputerName = "WARD-WIN11";
+            fake.NextSnapshot.PrimaryIpAddress = "192.0.2.25";
+
+            // 1) Pure IPv4 port name (Kyocera ECOSYS PA5000x KX -> Standard)
+            RawPrinterRecord kyoPureIp = MakeRawPrinter(
+                "Kyocera ECOSYS PA5000x KX",
+                "Kyocera ECOSYS PA5000x KX",
+                "192.0.2.106",
+                true);
+            fake.NextSnapshot.Printers.Add(kyoPureIp);
+
+            // 2) Suffixed IPv4 port name (192.0.2.107_1 -> Standard TCPIP)
+            RawPrinterRecord samSuffixedIp = MakeRawPrinter(
+                "Samsung M4020 Suffixed",
+                "Samsung M4020 Series PCL6",
+                "192.0.2.107_1",
+                false);
+            fake.NextSnapshot.Printers.Add(samSuffixedIp);
+
+            // 3) Vendor custom TCP/IP monitor port (no IP in port name, IP in monitor registry metadata)
+            RawPrinterRecord vendorMonPrt = MakeRawPrinter(
+                "Kyocera Vendor Monitor Queue",
+                "Kyocera TASKalfa 3212i KX",
+                "KM_NETPORT_A1",
+                false);
+            TcpPortMetadata vendorMeta = new TcpPortMetadata();
+            vendorMeta.PortName = "KM_NETPORT_A1";
+            vendorMeta.HostAddress = "198.51.100.77";
+            vendorMeta.Protocol = 1;
+            vendorMeta.PortNumber = 9100u;
+            fake.NextSnapshot.TcpPorts["KM_NETPORT_A1"] = vendorMeta;
+            fake.NextSnapshot.Printers.Add(vendorMonPrt);
+
+            // 4) SpecialDisplayOnly ID card printer on pure IPv4 port (id카드 / SISS HODOO SIP-30(Class))
+            RawPrinterRecord sipIdCard = MakeRawPrinter(
+                "id카드",
+                "SISS HODOO SIP-30(Class)",
+                "203.0.113.210",
+                false);
+            fake.NextSnapshot.Printers.Add(sipIdCard);
+
+            InMemoryExecutionLogger log = new InMemoryExecutionLogger();
+            BackupService bakSvc = new BackupService(fake, new SpecialDeviceService(log), new AppRuntimeConfig(), log);
+            BackupManifest manifest = bakSvc.BuildReadOnlyManifest(new DateTime(2026, 12, 10, 12, 50, 0));
+
+            TestAssert.AreEqual(4, manifest.Printers.Count, "All 4 physical/special printers detected with 0 false exclusions");
+            TestAssert.AreEqual(0, manifest.ExcludedPrinters.Count, "Zero false exclusions");
+
+            for (int i = 0; i < manifest.Printers.Count; i++)
+            {
+                BackedUpPrinterItem p = manifest.Printers[i];
+                TestAssert.AreEqual("TCPIP", p.PortKind, "Port recognized as standard TCPIP for " + p.Name);
+                if (p.Name == "id카드")
+                {
+                    TestAssert.AreEqual(DeviceTier.SpecialDisplayOnly, p.GetDeviceTier(), "id카드 classified as SpecialDisplayOnly");
+                    TestAssert.AreEqual("203.0.113.210", p.StandardPort.HostIp, "id카드 pure IPv4 preserved");
+                }
+                else
+                {
+                    TestAssert.AreEqual(DeviceTier.Standard, p.GetDeviceTier(), p.Name + " classified as Standard");
+                }
+            }
+
+            // Parent directory secrets.local.json discovery (e.g. running from dist\ subfolder)
+            string rootDir = NewScratchSubDir("parent_secrets_root");
+            string distSubDir = Path.Combine(rootDir, "dist");
+            Directory.CreateDirectory(distSubDir);
+            string parentSecretsFile = Path.Combine(rootDir, "secrets.local.json");
+            File.WriteAllText(parentSecretsFile, "{ \"ServerIP\": \"192.0.2.200\", \"DefaultUser\": \"admin\" }", Encoding.UTF8);
+            string resolvedSecrets = RuntimeSecretsLoader.ResolveSecretsFilePath(null, distSubDir);
+            TestAssert.AreEqual(parentSecretsFile, resolvedSecrets, "Secrets file resolved from parent directory of dist\\");
+
+            // Self-hosted LanmanServer\Shares registry parser ignores non-backup shares and picks backup share
+            Dictionary<string, string[]> lanmanEntries = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+            lanmanEntries["기타공유"] = new string[] { "Path=C:\\OtherFolder", "ShareName=기타공유", "Type=0" };
+            lanmanEntries["백업 작업"] = new string[] { "CATimeout=0", "Path=C:\\MockServerBackupShare", "ShareName=백업 작업", "Type=0" };
+            string matchedSelfShare;
+            bool selfMatched = BackupStorageService.TryMatchSelfHostedBackupShareEntries(
+                lanmanEntries,
+                null,
+                delegate(string path) { return path.StartsWith(@"C:\", StringComparison.OrdinalIgnoreCase); },
+                out matchedSelfShare);
+            TestAssert.IsTrue(selfMatched, "Self-hosted backup share matched from LanmanServer entries");
+            TestAssert.AreEqual(@"C:\MockServerBackupShare", matchedSelfShare, "Non-backup share ignored, backup share selected");
+
+            // Read-Only ProbeServerStatus on explicit local share directory (zero _PRTBAK directory creation during probe)
+            string mockShareDir = NewScratchSubDir("mock_server_share");
+            AppRuntimeConfig srvCfg = new AppRuntimeConfig();
+            srvCfg.CandidateShares.Add(mockShareDir);
+            BackupStorageService storageSvc = new BackupStorageService(srvCfg, null, log);
+            ServerProbeResult probeRes = storageSvc.ProbeServerStatus("192.0.2.25");
+            TestAssert.AreEqual(NetworkConnectionState.ServerConnected, probeRes.State, "ServerConnected returned");
+            TestAssert.AreEqual("사내망 · 서버 연결됨", probeRes.StatusText, "Connected badge text");
+            TestAssert.IsFalse(Directory.Exists(Path.Combine(mockShareDir, "_PRTBAK")), "ProbeServerStatus must NOT mutate/create _PRTBAK directory");
+        }
+
+        private static void AssertBadgeTextNotClipped(Label badge, string context)
+        {
+            TestAssert.NotNull(badge, context + ": Badge label exists");
+            Size measured = TextRenderer.MeasureText(badge.Text ?? string.Empty, badge.Font);
+            int availableTextWidth = badge.Width - badge.Padding.Horizontal;
+            TestAssert.IsTrue(
+                badge.Width >= measured.Width && availableTextWidth + 6 >= measured.Width,
+                string.Format("{0}: Badge text '{1}' clipped (BadgeWidth={2}, PaddingH={3}, MeasuredWidth={4})",
+                    context, badge.Text, badge.Width, badge.Padding.Horizontal, measured.Width));
         }
 
         private static void AssertControlTreeLayoutClean(Form form, DataGridView grid, string context)

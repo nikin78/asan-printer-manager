@@ -31,7 +31,11 @@ namespace AsanPrinterManager.Services
             RegexOptions.Compiled);
 
         private static readonly Regex VirtualPortTokenRegex = new Regex(
-            @"(?i)^(?:PORTPROMPT:?|FILE:?|SHRFAX:?|NUL:?|XPSPort.*|TS.*|PDF24.*|OneNote.*)$",
+            @"(?i)^(?:PORTPROMPT:?|FILE:?|SHRFAX:?|NUL:?|XPSPort.*|TS\d+:?|PDF24.*|OneNote.*|Microsoft\.Office\.OneNote.*)$",
+            RegexOptions.Compiled);
+
+        private static readonly Regex VirtualLocalPipePortRegex = new Regex(
+            @"(?i)^\\\\\.\\pipe\\(?:PDF|Fax|OneNote|XPS)",
             RegexOptions.Compiled);
 
         public static bool IsVirtualPrinter(string printerName, string driverName, string portName)
@@ -91,6 +95,10 @@ namespace AsanPrinterManager.Services
                 string token = tokens[i].Trim();
                 if (token.StartsWith(@"\\", StringComparison.Ordinal))
                 {
+                    if (VirtualLocalPipePortRegex.IsMatch(token))
+                    {
+                        continue;
+                    }
                     return false;
                 }
                 if (!VirtualPortTokenRegex.IsMatch(token))

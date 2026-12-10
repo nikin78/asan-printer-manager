@@ -32,7 +32,10 @@ namespace AsanPrinterManager.Configuration
             DefaultPasswords = new List<string>();
             CandidateShares = new List<string>();
             DriverSearchRoots = new List<string>();
-            LocalBackupRoot = @"C:\_AsanPrtOffline";
+            string desktopDir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            LocalBackupRoot = !string.IsNullOrWhiteSpace(desktopDir)
+                ? desktopDir
+                : @"C:\_AsanPrtOffline";
             ServerBackupSubfolderName = "_PRTBAK";
             ServerReportSubfolderName = "_REPORTS";
             SecretsLoadedFrom = string.Empty;

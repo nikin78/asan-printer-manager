@@ -185,8 +185,9 @@ namespace AsanPrinterManager.UI
             _btnRefresh.Click += async delegate(object s, EventArgs e) { await RefreshAllAsync(); };
 
             _lblNetBadge = new Label();
-            _lblNetBadge.AutoSize = false;
-            _lblNetBadge.Size = new Size(192, 30);
+            _lblNetBadge.AutoSize = true;
+            _lblNetBadge.MinimumSize = new Size(192, 30);
+            _lblNetBadge.Padding = new Padding(12, 0, 12, 0);
             _lblNetBadge.BackColor = UiTheme.HeaderUtilBg;
             _lblNetBadge.ForeColor = Color.White;
             _lblNetBadge.Font = UiTheme.FontSmallBold;

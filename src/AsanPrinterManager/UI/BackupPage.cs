@@ -36,10 +36,12 @@ namespace AsanPrinterManager.UI
         private readonly DisabledTooltipHelper _tooltipHelper;
 
         private Label _lblTopSummary;
+        private Label _lblReadOnlyPill;
         private AsanButton _btnSelectAll;
         private AsanButton _btnSelectNone;
         private DoubleBufferedDataGridView _grid;
 
+        private Panel _pnlExcludedBar;
         private Label _lblExcludedSummary;
         private AsanButton _btnToggleExcluded;
         private ListBox _lstExcludedDetails;
@@ -51,7 +53,7 @@ namespace AsanPrinterManager.UI
         private AsanButton _btnChipC;
         private AsanButton _btnChipD;
         private AsanButton _btnChipCustom;
-        private Label _lblFolderPreview;
+        private SingleLineEllipsisLabel _lblFolderPreview;
         private AsanButton _btnOpenDestFolder;
 
         private AsanButton _btnStartBackup;
@@ -94,6 +96,34 @@ namespace AsanPrinterManager.UI
         public string FolderNamePreview
         {
             get { return _lblFolderPreview != null ? _lblFolderPreview.Text : string.Empty; }
+        }
+
+        public Label ReadOnlyBadgeLabel
+        {
+            get { return _lblReadOnlyPill; }
+        }
+
+        public bool IsExcludedDrawerVisible
+        {
+            get { return _pnlExcludedDrawer != null && _pnlExcludedDrawer.Visible; }
+        }
+
+        public IReadOnlyList<string> GetExcludedDetailItems()
+        {
+            List<string> items = new List<string>();
+            if (_lstExcludedDetails != null)
+            {
+                for (int i = 0; i < _lstExcludedDetails.Items.Count; i++)
+                {
+                    items.Add(Convert.ToString(_lstExcludedDetails.Items[i]));
+                }
+            }
+            return items;
+        }
+
+        public void ToggleExcludedDrawer()
+        {
+            OnToggleExcludedClick(this, EventArgs.Empty);
         }
 
         public BackupManifest CurrentScanManifest
@@ -175,26 +205,27 @@ namespace AsanPrinterManager.UI
             _btnSelectAll.Margin = new Padding(6, 0, 0, 0);
             _btnSelectAll.Click += delegate(object s, EventArgs e) { SetAllRowsChecked(true); };
 
-            Label lblReadOnlyPill = new Label();
-            lblReadOnlyPill.AutoSize = false;
-            lblReadOnlyPill.Size = new Size(168, 28);
-            lblReadOnlyPill.BackColor = UiTheme.OkBg;
-            lblReadOnlyPill.ForeColor = UiTheme.OkText;
-            lblReadOnlyPill.Font = UiTheme.FontSmallBold;
-            lblReadOnlyPill.TextAlign = ContentAlignment.MiddleCenter;
-            lblReadOnlyPill.Text = "Read-Only · 테스트 인쇄 없음";
-            lblReadOnlyPill.Margin = new Padding(0, 0, 0, 0);
+            _lblReadOnlyPill = new Label();
+            _lblReadOnlyPill.AutoSize = true;
+            _lblReadOnlyPill.MinimumSize = new Size(0, 28);
+            _lblReadOnlyPill.Padding = new Padding(12, 0, 12, 0);
+            _lblReadOnlyPill.BackColor = UiTheme.OkBg;
+            _lblReadOnlyPill.ForeColor = UiTheme.OkText;
+            _lblReadOnlyPill.Font = UiTheme.FontSmallBold;
+            _lblReadOnlyPill.TextAlign = ContentAlignment.MiddleCenter;
+            _lblReadOnlyPill.Text = "Read-Only · 테스트 인쇄 없음";
+            _lblReadOnlyPill.Margin = new Padding(0, 0, 0, 0);
 
             flpBannerRight.Controls.Add(_btnSelectNone);
             flpBannerRight.Controls.Add(_btnSelectAll);
-            flpBannerRight.Controls.Add(lblReadOnlyPill);
+            flpBannerRight.Controls.Add(_lblReadOnlyPill);
 
-            _lblTopSummary = new Label();
+            _lblTopSummary = new SingleLineEllipsisLabel();
             _lblTopSummary.Dock = DockStyle.Fill;
             _lblTopSummary.Font = UiTheme.FontBodyBold;
             _lblTopSummary.ForeColor = UiTheme.InkPrimary;
-            _lblTopSummary.TextAlign = ContentAlignment.MiddleLeft;
-            _lblTopSummary.AutoEllipsis = true;
+            _lblTopSummary.BackColor = UiTheme.CardBg;
+            _lblTopSummary.Padding = new Padding(0, 0, 8, 0);
             _lblTopSummary.Text = "물리 프린터 목록을 불러오는 중...";
 
             pnlBannerInner.Controls.Add(_lblTopSummary);
@@ -269,16 +300,18 @@ namespace AsanPrinterManager.UI
             flpChips.WrapContents = false;
 
             _chkSaveServer = new CheckBox();
-            _chkSaveServer.AutoSize = false;
-            _chkSaveServer.Size = new Size(134, 28);
+            _chkSaveServer.AutoSize = true;
+            _chkSaveServer.MinimumSize = new Size(0, 28);
+            _chkSaveServer.Margin = new Padding(0, 1, 14, 0);
             _chkSaveServer.Font = UiTheme.FontBodyBold;
             _chkSaveServer.ForeColor = UiTheme.InkPrimary;
             _chkSaveServer.Text = "서버 자동 백업";
-            _chkSaveServer.CheckedChanged += delegate(object s, EventArgs e) { SyncActionButtons(); };
+            _chkSaveServer.CheckedChanged += delegate(object s, EventArgs e) { SyncActionButtons(); UpdateFolderPreviewLabel(); };
 
             _chkSaveLocal = new CheckBox();
-            _chkSaveLocal.AutoSize = false;
-            _chkSaveLocal.Size = new Size(98, 28);
+            _chkSaveLocal.AutoSize = true;
+            _chkSaveLocal.MinimumSize = new Size(0, 28);
+            _chkSaveLocal.Margin = new Padding(0, 1, 8, 0);
             _chkSaveLocal.Font = UiTheme.FontBodyBold;
             _chkSaveLocal.ForeColor = UiTheme.InkPrimary;
             _chkSaveLocal.Text = "로컬 백업";
@@ -338,12 +371,12 @@ namespace AsanPrinterManager.UI
             _btnOpenDestFolder.Click += OnOpenDestFolderClick;
             flpOpenFolder.Controls.Add(_btnOpenDestFolder);
 
-            _lblFolderPreview = new Label();
+            _lblFolderPreview = new SingleLineEllipsisLabel();
             _lblFolderPreview.Dock = DockStyle.Fill;
             _lblFolderPreview.Font = UiTheme.FontSmall;
             _lblFolderPreview.ForeColor = UiTheme.InkSecondary;
-            _lblFolderPreview.TextAlign = ContentAlignment.MiddleLeft;
-            _lblFolderPreview.AutoEllipsis = true;
+            _lblFolderPreview.BackColor = UiTheme.CardBg;
+            _lblFolderPreview.Padding = new Padding(0, 0, 10, 0);
 
             pnlDestRow2.Controls.Add(_lblFolderPreview);
             pnlDestRow2.Controls.Add(flpOpenFolder);
@@ -359,19 +392,35 @@ namespace AsanPrinterManager.UI
             _pnlExcludedDrawer.Visible = false;
             _pnlExcludedDrawer.Padding = new Padding(0, 4, 0, 6);
 
+            Panel pnlExcludedBorder = new Panel();
+            pnlExcludedBorder.Dock = DockStyle.Fill;
+            pnlExcludedBorder.BackColor = UiTheme.Border;
+            pnlExcludedBorder.Padding = new Padding(1);
+
+            Panel pnlExcludedPad = new Panel();
+            pnlExcludedPad.Dock = DockStyle.Fill;
+            pnlExcludedPad.BackColor = UiTheme.RowAltBg;
+            pnlExcludedPad.Padding = new Padding(8, 4, 8, 4);
+
             _lstExcludedDetails = new ListBox();
             _lstExcludedDetails.Dock = DockStyle.Fill;
             _lstExcludedDetails.Font = UiTheme.FontSmall;
             _lstExcludedDetails.BackColor = UiTheme.RowAltBg;
             _lstExcludedDetails.ForeColor = UiTheme.InkSecondary;
-            _lstExcludedDetails.BorderStyle = BorderStyle.FixedSingle;
-            _pnlExcludedDrawer.Controls.Add(_lstExcludedDetails);
+            _lstExcludedDetails.BorderStyle = BorderStyle.None;
+            _lstExcludedDetails.IntegralHeight = false;
+            _lstExcludedDetails.HorizontalScrollbar = true;
 
-            Panel pnlExcludedBar = new Panel();
-            pnlExcludedBar.Dock = DockStyle.Bottom;
-            pnlExcludedBar.Height = 32;
-            pnlExcludedBar.BackColor = UiTheme.RowAltBg;
-            pnlExcludedBar.Padding = new Padding(10, 2, 8, 2);
+            pnlExcludedPad.Controls.Add(_lstExcludedDetails);
+            pnlExcludedBorder.Controls.Add(pnlExcludedPad);
+            _pnlExcludedDrawer.Controls.Add(pnlExcludedBorder);
+
+            _pnlExcludedBar = new Panel();
+            _pnlExcludedBar.Dock = DockStyle.Bottom;
+            _pnlExcludedBar.Height = 32;
+            _pnlExcludedBar.BackColor = UiTheme.RowAltBg;
+            _pnlExcludedBar.Padding = new Padding(10, 2, 8, 2);
+            _pnlExcludedBar.Click += OnToggleExcludedClick;
 
             FlowLayoutPanel flpExRight = new FlowLayoutPanel();
             flpExRight.Dock = DockStyle.Right;
@@ -393,9 +442,10 @@ namespace AsanPrinterManager.UI
             _lblExcludedSummary.ForeColor = UiTheme.InkMuted;
             _lblExcludedSummary.TextAlign = ContentAlignment.MiddleLeft;
             _lblExcludedSummary.Text = "가상/제외 0건";
+            _lblExcludedSummary.Click += OnToggleExcludedClick;
 
-            pnlExcludedBar.Controls.Add(_lblExcludedSummary);
-            pnlExcludedBar.Controls.Add(flpExRight);
+            _pnlExcludedBar.Controls.Add(_lblExcludedSummary);
+            _pnlExcludedBar.Controls.Add(flpExRight);
 
             Panel pnlSpacer2 = new Panel();
             pnlSpacer2.Dock = DockStyle.Bottom;
@@ -448,7 +498,7 @@ namespace AsanPrinterManager.UI
             Controls.Add(pnlSpacer1);
             Controls.Add(pnlBannerOuter);
             Controls.Add(_pnlExcludedDrawer);
-            Controls.Add(pnlExcludedBar);
+            Controls.Add(_pnlExcludedBar);
             Controls.Add(pnlSpacer2);
             Controls.Add(pnlDestOuter);
             Controls.Add(_pnlBottomBar);
@@ -480,14 +530,14 @@ namespace AsanPrinterManager.UI
                 @"D:\ 드라이브 루트에 저장",
                 @"이 PC에서 사용 가능한 D:\ 드라이브가 감지되지 않았습니다.");
 
-            if (!string.IsNullOrWhiteSpace(desktopPath) && Directory.Exists(desktopPath))
+            if (!string.IsNullOrWhiteSpace(desktopPath))
             {
                 _selectedLocalRoot = desktopPath;
                 _activeQuickKey = "DESKTOP";
             }
             else
             {
-                _selectedLocalRoot = _config.LocalBackupRoot;
+                _selectedLocalRoot = @"C:\";
                 _activeQuickKey = "C";
             }
             UpdateChipStates();
@@ -655,19 +705,48 @@ namespace AsanPrinterManager.UI
                 specialCount);
 
             int exCount = _currentManifest.ExcludedPrinters.Count;
-            _lblExcludedSummary.Text = string.Format("가상/제외 {0}건", exCount);
+            _lblExcludedSummary.Text = exCount > 0
+                ? string.Format("가상/제외 {0}건 · 클릭하여 상세 내역 확인", exCount)
+                : "가상/제외 0건";
+            _lblExcludedSummary.Cursor = exCount > 0 ? Cursors.Hand : Cursors.Default;
+            if (_pnlExcludedBar != null)
+            {
+                _pnlExcludedBar.Cursor = exCount > 0 ? Cursors.Hand : Cursors.Default;
+            }
+            _tooltipHelper.SetControlTip(
+                _lblExcludedSummary,
+                exCount > 0 ? "클릭하여 제외된 프린터의 포트·드라이버·정확한 제외 사유를 확인합니다." : null);
+
             _btnToggleExcluded.Enabled = exCount > 0;
+            if (exCount == 0 && _pnlExcludedDrawer.Visible)
+            {
+                _pnlExcludedDrawer.Visible = false;
+                _btnToggleExcluded.Text = "내역 보기";
+            }
+
             for (int i = 0; i < exCount; i++)
             {
                 ExcludedPrinterRecord ex = _currentManifest.ExcludedPrinters[i];
-                _lstExcludedDetails.Items.Add(string.Format("{0} [{1}] - {2}",
-                    ex.PrinterName,
-                    ex.PortName,
-                    ex.ReasonDetail));
+                _lstExcludedDetails.Items.Add(FormatExcludedPrinterDetail(ex));
             }
 
             UpdateFolderPreviewLabel();
             SyncActionButtons();
+        }
+
+        public static string FormatExcludedPrinterDetail(ExcludedPrinterRecord ex)
+        {
+            if (ex == null)
+            {
+                return string.Empty;
+            }
+            string name = string.IsNullOrWhiteSpace(ex.PrinterName) ? "(이름 없음)" : ex.PrinterName.Trim();
+            string port = string.IsNullOrWhiteSpace(ex.PortName) ? "-" : ex.PortName.Trim();
+            string driver = string.IsNullOrWhiteSpace(ex.DriverName) ? "-" : ex.DriverName.Trim();
+            string reason = !string.IsNullOrWhiteSpace(ex.ReasonDetail)
+                ? ex.ReasonDetail.Trim()
+                : (string.IsNullOrWhiteSpace(ex.ReasonCode) ? "제외됨" : ex.ReasonCode.Trim());
+            return string.Format("{0} · 포트: {1} · 드라이버: {2} · 사유: {3}", name, port, driver, reason);
         }
 
         private void UpdateFolderPreviewLabel()
@@ -676,20 +755,38 @@ namespace AsanPrinterManager.UI
                 ? _currentManifest.PackageFolderName
                 : NetworkAddressHelper.BuildTopSortedBackupFolderName(Environment.MachineName, "NO_IP", DateTime.Now);
 
-            if (_chkSaveLocal.Checked && !string.IsNullOrWhiteSpace(_selectedLocalRoot))
+            bool localActive = _chkSaveLocal.Checked && !string.IsNullOrWhiteSpace(_selectedLocalRoot);
+            bool serverActive = _chkSaveServer.Enabled && _chkSaveServer.Checked &&
+                                _serverStatus != null && !string.IsNullOrWhiteSpace(_serverStatus.ActiveServerBackupRoot);
+
+            if (localActive && serverActive)
+            {
+                string localPreview = Path.Combine(_selectedLocalRoot, pkgName);
+                string serverPreview = Path.Combine(_serverStatus.ActiveServerBackupRoot, pkgName);
+                _lblFolderPreview.Text = "생성 예정: " + localPreview + " (서버 동시 저장)";
+                string tip = "로컬: " + localPreview + Environment.NewLine + "서버: " + serverPreview;
+                _lblFolderPreview.ToolTipTextCompat(tip);
+                _tooltipHelper.SetControlTip(_lblFolderPreview, tip);
+            }
+            else if (localActive)
             {
                 string preview = Path.Combine(_selectedLocalRoot, pkgName);
                 _lblFolderPreview.Text = "생성 예정: " + preview;
                 _lblFolderPreview.ToolTipTextCompat(preview);
+                _tooltipHelper.SetControlTip(_lblFolderPreview, preview);
             }
-            else if (_chkSaveServer.Checked && _serverStatus != null && !string.IsNullOrWhiteSpace(_serverStatus.ActiveServerBackupRoot))
+            else if (serverActive)
             {
                 string preview = Path.Combine(_serverStatus.ActiveServerBackupRoot, pkgName);
                 _lblFolderPreview.Text = "서버 저장: " + preview;
+                _lblFolderPreview.ToolTipTextCompat(preview);
+                _tooltipHelper.SetControlTip(_lblFolderPreview, preview);
             }
             else
             {
                 _lblFolderPreview.Text = "생성 예정: 저장 위치를 선택해 주세요";
+                _lblFolderPreview.ToolTipTextCompat(string.Empty);
+                _tooltipHelper.SetControlTip(_lblFolderPreview, null);
             }
         }
 
@@ -738,6 +835,10 @@ namespace AsanPrinterManager.UI
 
         private void OnToggleExcludedClick(object sender, EventArgs e)
         {
+            if (_currentManifest == null || _currentManifest.ExcludedPrinters.Count == 0)
+            {
+                return;
+            }
             _pnlExcludedDrawer.Visible = !_pnlExcludedDrawer.Visible;
             _btnToggleExcluded.Text = _pnlExcludedDrawer.Visible ? "내역 접기" : "내역 보기";
         }
