@@ -51,7 +51,7 @@ namespace AsanPrinterManager.Services
             BackupManifest manifest = new BackupManifest();
             manifest.SchemaVersion = "2.0";
             manifest.FormatVersion = 20;
-            manifest.AppVersion = string.IsNullOrWhiteSpace(_config.AppVersion) ? "2.0.0" : _config.AppVersion;
+            manifest.AppVersion = string.IsNullOrWhiteSpace(_config.AppVersion) ? "2.0.1" : _config.AppVersion;
             manifest.SourceComputer = snapshot.ComputerName;
             manifest.SourceIP = string.IsNullOrWhiteSpace(snapshot.PrimaryIpAddress) ? "NO_IP" : snapshot.PrimaryIpAddress;
             manifest.SourceOsName = snapshot.OsCaption;
@@ -311,7 +311,7 @@ namespace AsanPrinterManager.Services
             filtered.SchemaVersion = sourceManifest.SchemaVersion;
             filtered.FormatVersion = sourceManifest.FormatVersion;
             filtered.AppVersion = string.IsNullOrWhiteSpace(sourceManifest.AppVersion)
-                ? (string.IsNullOrWhiteSpace(_config.AppVersion) ? "2.0.0" : _config.AppVersion)
+                ? (string.IsNullOrWhiteSpace(_config.AppVersion) ? "2.0.1" : _config.AppVersion)
                 : sourceManifest.AppVersion;
             filtered.SourceComputer = sourceManifest.SourceComputer;
             filtered.SourceIP = string.IsNullOrWhiteSpace(sourceManifest.SourceIP) ? "NO_IP" : sourceManifest.SourceIP;

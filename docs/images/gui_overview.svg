@@ -6,14 +6,14 @@
     <rect x="0" y="0" width="840" height="700" rx="6" fill="#E7EEEE" stroke="#8EA5A4" stroke-width="1.5" />
     <!-- Title Bar -->
     <rect x="0" y="0" width="840" height="28" rx="6" fill="#F2F6F6" />
-    <text x="14" y="18" font-size="11.5" font-weight="bold" fill="#142223">Asan Printer Manager v2.0.0</text>
+    <text x="14" y="18" font-size="11.5" font-weight="bold" fill="#142223">Asan Printer Manager v2.0.1</text>
     <!-- Brand Header -->
     <rect x="0" y="28" width="840" height="50" fill="#005658" />
     <circle cx="28" cy="53" r="15" fill="#006769" stroke="#5FAAA9" stroke-width="1.5" />
     <rect x="21" y="47" width="14" height="10" fill="#FFFFFF" />
     <circle cx="32" cy="50" r="2" fill="#F68B1F" />
     <text x="52" y="49" font-size="14" font-weight="bold" fill="#FFFFFF">Asan Printer Manager</text>
-    <text x="52" y="66" font-size="10.5" fill="#CAE8E7">v2.0.0 · Windows 10 / 11 프린터 이관 도구</text>
+    <text x="52" y="66" font-size="10.5" fill="#CAE8E7">v2.0.1 · Windows 10 / 11 프린터 이관 도구</text>
     <rect x="548" y="39" width="174" height="28" rx="4" fill="#148A5E" />
     <text x="635" y="57" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">사내망 · 서버 연결됨</text>
     <rect x="730" y="39" width="96" height="28" rx="4" fill="#107072" stroke="#5FAAA9" />

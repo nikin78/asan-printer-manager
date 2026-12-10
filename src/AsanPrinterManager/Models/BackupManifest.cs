@@ -139,7 +139,7 @@ namespace AsanPrinterManager.Models
         {
             SchemaVersion = "2.0";
             FormatVersion = 20;
-            AppVersion = "2.0.0";
+            AppVersion = "2.0.1";
             PackageFolderName = string.Empty;
             SourceComputer = string.Empty;
             SourceIP = "NO_IP";

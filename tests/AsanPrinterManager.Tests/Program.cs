@@ -65,6 +65,7 @@ namespace AsanPrinterManager.Tests
             RunTest("25. GUI Unattended AutoBugReportService Status Bar Notification", TestGuiAutoBugReportStatusBar);
             RunTest("26. GUI DPI/Layout Audit (1060x720 & 960x640, Zero AnchorRight/Overlap) & PNG Capture", TestGuiLayoutAuditAndPreviewCapture);
             RunTest("27. Pure/Suffixed IPv4 & Vendor TCP Monitor + Self-Hosted/Read-Only Server Probe", TestPureIpv4VendorMonitorAndSelfHostedServerProbe);
+            RunTest("28. Standard TCP/IP Monitor Metadata & Exact Virtual Printer Exclusions", TestStandardTcpMonitorAndVirtualExclusions);
 
             Console.WriteLine("------------------------------------------------------------------");
             Console.WriteLine(string.Format(" TOTAL: {0} | PASSED: {1} | FAILED: {2}",
@@ -950,6 +951,9 @@ namespace AsanPrinterManager.Tests
         {
             FakePrinterSystem fakeWithZebra = CreateGuiSamplePrinterSystem(true);
             FakeBackupStorageService storage = new FakeBackupStorageService();
+            string expectedDesktop = NewScratchSubDir("mock_desktop");
+            storage.QuickRoots[0].RootPath = expectedDesktop;
+            storage.QuickRoots[2].IsAvailable = true;
 
             using (MainForm form = BuildTestMainForm(fakeWithZebra, storage, false))
             {
@@ -982,11 +986,7 @@ namespace AsanPrinterManager.Tests
                     TestAssert.IsTrue(Convert.ToBoolean(bp.Grid.Rows[i].Cells[0].Value), "Backup grid default checkbox must be True");
                 }
 
-                string expectedDesktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-                if (!string.IsNullOrWhiteSpace(expectedDesktop))
-                {
-                    TestAssert.AreEqual(expectedDesktop, bp.SelectedLocalRoot, "Default local backup destination must prioritize Desktop");
-                }
+                TestAssert.AreEqual(expectedDesktop, bp.SelectedLocalRoot, "Desktop takes priority with both drive roots available");
 
                 TestAssert.Contains(bp.ExcludedSummaryText, "가상/제외 2건", "Virtual printers folded into 1-line summary");
                 TestAssert.IsFalse(bp.IsExcludedDrawerVisible, "Excluded drawer starts collapsed");
@@ -996,7 +996,7 @@ namespace AsanPrinterManager.Tests
                 TestAssert.AreEqual(2, exItems.Count, "2 excluded detail rows populated");
                 TestAssert.Contains(exItems[0], "포트:", "Excluded detail shows port");
                 TestAssert.Contains(exItems[0], "드라이버:", "Excluded detail shows driver");
-                TestAssert.Contains(exItems[0], "사유:", "Excluded detail shows exact exclusion reason");
+                TestAssert.Contains(exItems[0], "사유: 가상 프린터 이름 차단: 'Microsoft Print to PDF'", "Excluded detail shows the PDF queue name and exact exclusion reason");
                 bp.ToggleExcludedDrawer();
                 TestAssert.IsFalse(bp.IsExcludedDrawerVisible, "Clicking again collapses details drawer");
 
@@ -1391,7 +1391,7 @@ namespace AsanPrinterManager.Tests
             RawPrinterRecord sipIdCard = MakeRawPrinter(
                 "id카드",
                 "SISS HODOO SIP-30(Class)",
-                "203.0.113.210",
+                "192.0.2.210",
                 false);
             fake.NextSnapshot.Printers.Add(sipIdCard);
 
@@ -1409,13 +1409,14 @@ namespace AsanPrinterManager.Tests
                 if (p.Name == "id카드")
                 {
                     TestAssert.AreEqual(DeviceTier.SpecialDisplayOnly, p.GetDeviceTier(), "id카드 classified as SpecialDisplayOnly");
-                    TestAssert.AreEqual("203.0.113.210", p.StandardPort.HostIp, "id카드 pure IPv4 preserved");
+                    TestAssert.AreEqual("192.0.2.210", p.StandardPort.HostIp, "id카드 pure IPv4 preserved");
                 }
                 else
                 {
                     TestAssert.AreEqual(DeviceTier.Standard, p.GetDeviceTier(), p.Name + " classified as Standard");
                 }
             }
+            TestAssert.AreEqual("192.0.2.106", manifest.Printers[0].StandardPort.HostIp, "Kyocera pure IPv4 preserved");
 
             // Parent directory secrets.local.json discovery (e.g. running from dist\ subfolder)
             string rootDir = NewScratchSubDir("parent_secrets_root");
@@ -1448,6 +1449,43 @@ namespace AsanPrinterManager.Tests
             TestAssert.AreEqual(NetworkConnectionState.ServerConnected, probeRes.State, "ServerConnected returned");
             TestAssert.AreEqual("사내망 · 서버 연결됨", probeRes.StatusText, "Connected badge text");
             TestAssert.IsFalse(Directory.Exists(Path.Combine(mockShareDir, "_PRTBAK")), "ProbeServerStatus must NOT mutate/create _PRTBAK directory");
+        }
+
+        private static void TestStandardTcpMonitorAndVirtualExclusions()
+        {
+            FakePrinterSystem fake = new FakePrinterSystem();
+            const string monitorPort = "StaffPrinterPort";
+            fake.NextSnapshot.TcpPorts.Add(monitorPort, new TcpPortMetadata
+            {
+                PortName = monitorPort,
+                HostAddress = "192.0.2.120",
+                Protocol = 1,
+                PortNumber = 9101u
+            });
+            fake.NextSnapshot.Printers.Add(MakeRawPrinter("Kyocera", "Kyocera KX", monitorPort, true));
+            fake.NextSnapshot.Printers.Add(MakeRawPrinter("ID Card", "SISS HODOO SIP-30(Class)", "192.0.2.210", false));
+            fake.NextSnapshot.Printers.Add(MakeRawPrinter("Microsoft Print to PDF", "Microsoft Print To PDF", "192.0.2.121", false));
+            fake.NextSnapshot.Printers.Add(MakeRawPrinter("문서 저장", "한컴 PDF", "192.0.2.122", false));
+
+            InMemoryExecutionLogger log = new InMemoryExecutionLogger();
+            BackupService service = new BackupService(fake, new SpecialDeviceService(log), new AppRuntimeConfig(), log);
+            BackupManifest manifest = service.BuildReadOnlyManifest(new DateTime(2026, 12, 10, 12, 50, 0));
+
+            TestAssert.AreEqual(2, manifest.Printers.Count, "Both physical queues retained");
+            BackedUpPrinterItem standard = manifest.Printers[0];
+            TestAssert.AreEqual("Kyocera", standard.Name, "Registered physical queue retained");
+            TestAssert.AreEqual(DeviceTier.Standard, standard.GetDeviceTier(), "Kyocera tier");
+            TestAssert.AreEqual("TCPIP", standard.PortKind, "Standard TCP/IP monitor metadata resolved");
+            TestAssert.AreEqual("192.0.2.120", standard.StandardPort.HostIp, "Monitor host preserved");
+            TestAssert.AreEqual(9101, standard.StandardPort.PortNumber, "Non-default monitor port number preserved");
+            TestAssert.AreEqual("ID Card", manifest.Printers[1].Name, "Physical ID card queue retained");
+            TestAssert.AreEqual(DeviceTier.SpecialDisplayOnly, manifest.Printers[1].GetDeviceTier(), "SISS HODOO tier");
+
+            TestAssert.AreEqual(2, manifest.ExcludedPrinters.Count, "Only the two virtual PDF queues excluded");
+            TestAssert.AreEqual(ExclusionReasonCode.VirtualPrinterOrPort.ToString(), manifest.ExcludedPrinters[0].ReasonCode, "PDF name exclusion code");
+            TestAssert.AreEqual("가상 프린터 이름 차단: 'Microsoft Print to PDF'", manifest.ExcludedPrinters[0].ReasonDetail, "Microsoft PDF exclusion reason");
+            TestAssert.AreEqual(ExclusionReasonCode.VirtualPrinterOrPort.ToString(), manifest.ExcludedPrinters[1].ReasonCode, "PDF driver exclusion code");
+            TestAssert.AreEqual("가상 프린터 드라이버 차단: '한컴 PDF'", manifest.ExcludedPrinters[1].ReasonDetail, "Hancom PDF exclusion reason");
         }
 
         private static void AssertBadgeTextNotClipped(Label badge, string context)

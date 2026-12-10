@@ -10,7 +10,7 @@ Windows 10 / 11 환경에서 프린터·포트·드라이버 설정을 Read-Only
 
 ## 빠른 시작 (3단계)
 
-1. [최신 릴리스](https://github.com/nikin78/asan-printer-manager/releases/latest)에서 `AsanPrinterManager_v2.0.0.exe`를 내려받습니다.
+1. [최신 릴리스](https://github.com/nikin78/asan-printer-manager/releases/latest)에서 `AsanPrinterManager_v2.0.1.exe`를 내려받습니다.
 2. 실행 파일을 더블클릭하고 Windows 관리자 권한 확인을 완료합니다. 창이 열리면 프린터 조회가 시작됩니다.
 3. **1. 백업**에서 저장 위치를 고릅니다. 대상 PC의 **2. 복원**에서 백업과 복원할 프린터를 확인합니다.
 
@@ -48,7 +48,7 @@ flowchart LR
 아래 명령으로 내려받은 실행 파일의 SHA-256을 확인하고 같은 릴리스에서 제공하는 `SHA256SUMS.txt` 값과 대조합니다.
 
 ```powershell
-Get-FileHash .\AsanPrinterManager_v2.0.0.exe -Algorithm SHA256
+Get-FileHash .\AsanPrinterManager_v2.0.1.exe -Algorithm SHA256
 ```
 
 ---
