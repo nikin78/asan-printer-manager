@@ -1055,8 +1055,25 @@ namespace AsanPrinterManager.Tests
                 TestAssert.IsTrue(foundZebraGuideBtn, "Zebra inline guide button");
                 TestAssert.IsTrue(foundSpecialDisplayBtn, "Special inline settings button");
 
-                RestoreBatchResult batch = PumpUntilComplete(rp.ExecuteSelectedRestoreAsync());
+                // The application runs with a WinForms message loop. DoEvents alone can
+                // leave the test with a base context that resumes restores on a worker thread.
+                RestoreBatchResult batch;
+                System.Threading.SynchronizationContext previousContext = System.Threading.SynchronizationContext.Current;
+                using (WindowsFormsSynchronizationContext uiContext = new WindowsFormsSynchronizationContext())
+                {
+                    System.Threading.SynchronizationContext.SetSynchronizationContext(uiContext);
+                    try
+                    {
+                        batch = PumpUntilComplete(rp.ExecuteSelectedRestoreAsync());
+                    }
+                    finally
+                    {
+                        System.Threading.SynchronizationContext.SetSynchronizationContext(previousContext);
+                    }
+                }
                 Application.DoEvents();
+                TestAssert.AreEqual(1, form.OwnedForms.Length, "Bulk restore opens a display card");
+                TestAssert.IsFalse(form.OwnedForms[0].InvokeRequired, "Bulk restore opens the display card on the UI thread");
                 TestAssert.NotNull(batch, "Restore batch returned");
                 TestAssert.AreEqual(2, batch.RestoredStandardCount, "2 standard printers restored via FakePrinterSystem");
                 TestAssert.AreEqual(2, batch.DisplayOnlyCards.Count, "SIP-30 + Zebra (no .drx) routed safely to DisplayCards");
