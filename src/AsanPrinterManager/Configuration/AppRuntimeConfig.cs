@@ -25,7 +25,7 @@ namespace AsanPrinterManager.Configuration
 
         public AppRuntimeConfig()
         {
-            AppVersion = "2.0.1";
+            AppVersion = "2.0.2";
             ServerHost = string.Empty;
             InternalDnsHost = string.Empty;
             DefaultUser = string.Empty;
